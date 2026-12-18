@@ -8,7 +8,7 @@ Un solo eseguibile Go, senza dipendenze esterne, raggiungibile solo da questo PC
 - Dashboard: http://127.0.0.1:8090
 
 Nella dashboard compaiono solo le richieste che passano dal proxy (`/v1/messages`, `/api/chat`,
-`/api/generate`). Temperatura, consumo e PCIe della GPU restano "n/d": Windows non li fornisce.
+`/api/generate`). Temperatura, consumo e PCIe della GPU non compaiono: Windows non li fornisce.
 
 ## Build e avvio
 ```powershell
@@ -16,16 +16,19 @@ Stop-Process -Name sensei-dashboard -ErrorAction SilentlyContinue   # Windows bl
 go build -ldflags="-s -w -H=windowsgui" -o sensei-dashboard.exe .
 .\sensei-dashboard.exe
 ```
-Parte senza finestra; per fermarlo usa la prima riga. Se non parte, controlla che le due porte siano
+Parte senza finestra. Per spegnerlo usa il pulsante "Spegni" della dashboard (due clic): ferma monitor e
+proxy, interrompe le risposte in corso e lascia acceso Ollama. La prima riga serve solo prima di ricompilare.
+Se non parte, controlla che le due porte siano
 libere. Per vedere i messaggi d'errore: `go run .`
 
 Test: `go test .` · Prova dei contatori hardware: `go run . -hwtest`
 
 ## Pubblicare una release
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
+Prima aggiorna `version` in `main.go`: è il numero mostrato nella dashboard.
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 ## Avvio automatico all'accesso

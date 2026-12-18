@@ -9,124 +9,115 @@
 </head>
 <body>
   <header>
-    <h1>sensei-dashboard</h1>
-    <span id="state-badge" class="badge">–</span>
+    <h1>sensei</h1>
+    <span id="m-name" class="name">–</span>
+    <span id="m-backend" class="muted">–</span>
     <span class="spacer"></span>
-    <button id="btn-unload" type="button">Scarica modello</button>
-    <button id="btn-theme" type="button">Tema</button>
+    <span id="notice" class="bad" role="status"></span>
+    <button id="btn-unload" type="button" disabled>Scarica modello</button>
+    <button id="btn-theme" type="button">Tema chiaro</button>
+    <button id="btn-quit" type="button" title="Spegne il monitor e il proxy 11435. Ollama resta acceso.">Spegni</button>
   </header>
 
-  <section class="card status">
-    <div id="state-pills">
-      <span data-state="idle">idle</span>
-      <span data-state="unloaded">unloaded</span>
-      <span data-state="reading">reading</span>
-      <span data-state="generating">generating</span>
-      <span data-state="queued">queued</span>
-      <span data-state="error">error</span>
+  <main>
+    <div class="row top">
+      <section class="panel now" aria-label="Attività">
+        <div id="state" data-state="waiting">
+          <span id="state-icon" aria-hidden="true"></span>
+          <span id="state-text" role="status">In attesa di dati</span>
+        </div>
+        <p id="state-detail" class="muted"></p>
+
+        <div class="hero"><span id="sp-decode">–</span> <small>token/s in scrittura</small></div>
+        <div id="sp-decode-minmax" class="muted">–</div>
+        <svg id="spark-decode" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="axis"><span>richieste precedenti</span><span>ultima</span></div>
+
+        <div class="second"><span id="sp-prefill">–</span> <small>token/s in lettura del prompt</small></div>
+        <div id="sp-prefill-minmax" class="muted">–</div>
+      </section>
+
+      <section class="panel" aria-labelledby="h-ctx">
+        <div class="head">
+          <h2 id="h-ctx">Contesto usato, richiesta per richiesta</h2>
+          <ul class="legend">
+            <li><i class="key reused"></i>già in cache</li>
+            <li><i class="key fresh"></i>da leggere</li>
+          </ul>
+        </div>
+        <div class="figure"><span id="ctx-pct">–</span> <small id="ctx-detail"></small></div>
+        <div id="ctx-plot" class="plot">
+          <div id="ctx-half" class="half" hidden><span id="ctx-half-label"></span></div>
+          <div id="ctx-bars" class="bars"></div>
+          <p id="ctx-empty" class="empty">Qui compare una colonna per ogni richiesta.</p>
+        </div>
+        <div class="axis end"><span id="ctx-range"></span></div>
+        <p id="ctx-warning" class="warn" hidden>⚠ L'ultimo prompt occupa più di metà del contesto: conviene fare /clear o /compact.</p>
+      </section>
     </div>
-    <span id="state-text">in attesa di dati…</span>
-    <span class="spacer"></span>
-    <span id="state-last" class="muted">–</span>
-    <p id="ctx-warning" class="warn" hidden>⚠ L'ultimo prompt occupa più di metà del contesto: conviene fare /clear o /compact.</p>
-  </section>
 
-  <main class="grid">
-    <section class="card">
-      <h2>Model</h2>
-      <div id="m-name" class="name">–</div>
-      <dl>
-        <dt>Context</dt><dd id="m-ctx">–</dd>
-        <dt>Backend</dt><dd id="m-backend">–</dd>
-        <dt>Decode avg</dt><dd id="m-decode-avg">–</dd>
-        <dt>Prefill avg</dt><dd id="m-prefill-avg">–</dd>
-        <dt>In / out</dt><dd id="m-per-req">–</dd>
-        <dt>Reused</dt><dd id="m-reused">–</dd>
-        <dt>Since</dt><dd id="m-since">–</dd>
-      </dl>
-    </section>
+    <div class="row hw">
+      <section class="panel">
+        <h2>GPU</h2>
+        <div class="figure"><span id="gpu-load">–</span></div>
+        <div id="gpu-extra" class="muted"></div>
+        <svg id="spark-gpu" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </section>
+      <section class="panel">
+        <h2>VRAM</h2>
+        <div class="figure"><span id="vram-used">–</span> <small>di <span id="vram-total">–</span></small></div>
+        <div class="muted">più <span id="vram-shared">–</span> in memoria condivisa</div>
+        <svg id="spark-vram" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </section>
+      <section class="panel">
+        <h2>CPU</h2>
+        <div class="figure"><span id="cpu">–</span></div>
+        <div class="muted">ultimi 2 minuti</div>
+        <svg id="spark-cpu" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </section>
+      <section class="panel">
+        <h2>RAM</h2>
+        <div class="figure"><span id="ram-used">–</span> <small>di <span id="ram-total">–</span></small></div>
+        <div class="muted">ultimi 2 minuti</div>
+        <svg id="spark-ram" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </section>
+    </div>
 
-    <section class="card">
-      <h2>Speed</h2>
-      <div class="big"><span id="sp-decode">–</span> <small>tok/s decode</small></div>
-      <div id="sp-decode-minmax" class="muted">–</div>
-      <div class="mid"><span id="sp-prefill">–</span> <small>tok/s prefill</small></div>
-      <div id="sp-prefill-minmax" class="muted">–</div>
-      <svg id="spark-decode" class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
-    </section>
+    <div class="row bottom">
+      <section class="panel" aria-labelledby="h-req">
+        <h2 id="h-req">Richieste</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="h-req">
+          <table>
+            <thead>
+              <tr><th>Ora</th><th>Esito</th><th>Prompt</th><th>In cache</th><th>Risposta</th>
+                <th>Lettura t/s</th><th>Scrittura t/s</th><th>Primo token</th><th>Totale</th></tr>
+            </thead>
+            <tbody id="req-body"></tbody>
+          </table>
+        </div>
+      </section>
 
-    <section class="card">
-      <h2>GPU load</h2>
-      <div class="big"><span id="gpu-load">–</span></div>
-      <svg id="spark-gpu" class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
-    </section>
-
-    <section class="card">
-      <h2>VRAM</h2>
-      <div class="big"><span id="vram-used">–</span> <small>/ <span id="vram-total">–</span></small></div>
-      <div class="muted">condivisa: <span id="vram-shared">–</span></div>
-      <svg id="spark-vram" class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
-    </section>
-
-    <section class="card">
-      <h2>GPU temp</h2>
-      <div class="big"><span id="gpu-temp">–</span></div>
-    </section>
-
-    <section class="card">
-      <h2>Power</h2>
-      <div class="big"><span id="power">–</span></div>
-    </section>
-
-    <section class="card">
-      <h2>PCIe</h2>
-      <div class="big"><span id="pcie">–</span></div>
-    </section>
-
-    <section class="card">
-      <h2>CPU</h2>
-      <div class="big"><span id="cpu">–</span></div>
-      <svg id="spark-cpu" class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
-    </section>
-
-    <section class="card">
-      <h2>RAM</h2>
-      <div class="big"><span id="ram-used">–</span> <small>/ <span id="ram-total">–</span></small></div>
-    </section>
-
-    <section class="card">
-      <h2>Offload GPU</h2>
-      <div class="big"><span id="offload">–</span></div>
-      <div id="offload-detail" class="muted">–</div>
-    </section>
+      <section class="panel">
+        <h2>Da quando il monitor è acceso</h2>
+        <dl>
+          <dt>Versione</dt><dd id="m-version">–</dd>
+          <dt>Avvio</dt><dd id="m-since">–</dd>
+          <dt>Richieste</dt><dd id="m-count">–</dd>
+          <dt>Scrittura media</dt><dd id="m-decode-avg">–</dd>
+          <dt>Lettura media</dt><dd id="m-prefill-avg">–</dd>
+          <dt>Prompt medio</dt><dd id="m-avg-in">–</dd>
+          <dt>Risposta media</dt><dd id="m-avg-out">–</dd>
+          <dt>Prompt già in cache</dt><dd id="m-reused">–</dd>
+        </dl>
+        <h2>Modello caricato</h2>
+        <dl>
+          <dt>Contesto massimo</dt><dd id="m-ctx">–</dd>
+          <dt>Dimensione</dt><dd id="m-size">–</dd>
+          <dt>Quota in VRAM</dt><dd id="offload">–</dd>
+        </dl>
+      </section>
+    </div>
   </main>
-
-  <div class="bottom">
-    <section class="card context">
-      <h2>Context</h2>
-      <div class="ring">
-        <svg id="ctx-ring" viewBox="0 0 100 100" aria-hidden="true">
-          <circle class="ring-bg" cx="50" cy="50" r="40"></circle>
-          <circle id="ctx-ring-fg" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"></circle>
-        </svg>
-        <span id="ctx-pct">–</span>
-      </div>
-      <div id="ctx-detail" class="muted">–</div>
-    </section>
-
-    <section class="card">
-      <h2>Requests</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>Time</th><th>Status</th><th>Prompt</th><th>Reused</th><th>Output</th>
-              <th>Prefill t/s</th><th>Decode t/s</th><th>TTFT</th></tr>
-          </thead>
-          <tbody id="req-body"></tbody>
-        </table>
-      </div>
-    </section>
-  </div>
 
   <div id="tip" hidden></div>
   <script src="charts.js"></script>

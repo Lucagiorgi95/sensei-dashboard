@@ -105,3 +105,55 @@ func TestServer(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 }
+
+func TestServer_Quit(t *testing.T) {
+	s := &server{mon: NewMonitor(), ollama: newOllamaClient("http://127.0.0.1:1"), quit: make(chan struct{})}
+	mux := http.NewServeMux()
+	s.routes(mux)
+	ts := httptest.NewServer(mux)
+	defer ts.Close()
+
+	events, err := http.Get(ts.URL + "/events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer events.Body.Close()
+
+	quit := func(method, origin string) int {
+		req, _ := http.NewRequest(method, ts.URL+"/quit", nil)
+		req.Header.Set("Origin", origin)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if code := quit("POST", "http://esempio.test"); code != http.StatusForbidden {
+		t.Fatalf("quit da altra origine: %d", code)
+	}
+	if code := quit("GET", ts.URL); code == http.StatusNoContent {
+		t.Fatal("quit accettato con GET")
+	}
+	select {
+	case <-s.quit:
+		t.Fatal("spento da una richiesta rifiutata")
+	default:
+	}
+
+	// Il secondo clic non deve chiudere due volte il canale.
+	for range 2 {
+		if code := quit("POST", ts.URL); code != http.StatusNoContent {
+			t.Fatalf("quit: %d", code)
+		}
+	}
+	<-s.quit
+	// /events deve finire da solo, altrimenti lo spegnimento resterebbe in attesa.
+	done := make(chan struct{})
+	go func() { io.Copy(io.Discard, events.Body); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		t.Fatal("/events ancora aperto")
+	}
+}

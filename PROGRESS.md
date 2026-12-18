@@ -62,6 +62,11 @@
   Con il modello caricato la memoria condivisa è ~1,0 GB: oltre la soglia di 512 MB, quindi è sempre rossa.
 - **T14**: README aggiornato. Avvio automatico con collegamento in Esecuzione automatica invece di
   `schtasks` (virgolette non valide in PowerShell, diritti di amministratore, arresto dopo 72 ore).
+- **Revisione grafica (18/12)**: `dashboard/` riscritta, tutta in italiano. In alto attività, velocità e
+  contesto per richiesta (cache / da leggere); poi hardware con scale fisse; poi tabella e medie.
+  Provata in Edge headless con dati finti: 5 stati, due temi, 480-1440 px, tooltip, conferma a due clic, offline.
+- **Versione 1.1.0 (18/12)**: pulsante "Spegni" (`POST /quit`, due clic, solo dalla stessa origine) e `GET /version`.
+  Provato con l'exe vero in Edge: il processo esce con codice 0 e la pagina si ricollega al riavvio.
 
 ## Bloccato
 (vuoto)

@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"flag"
 	"io/fs"
@@ -12,6 +13,9 @@ import (
 	"runtime/debug"
 	"time"
 )
+
+// version è mostrata nella dashboard: aggiornala prima di creare il tag della release.
+const version = "1.1.0"
 
 //go:embed dashboard
 var embedFS embed.FS
@@ -29,7 +33,7 @@ func main() {
 	}
 
 	mon := NewMonitor()
-	srv := &server{mon: mon, ollama: newOllamaClient(OllamaURL)}
+	srv := &server{mon: mon, ollama: newOllamaClient(OllamaURL), quit: make(chan struct{})}
 	if hw, err := newHWSampler(); err != nil {
 		log.Printf("metriche hardware non disponibili: %v", err)
 	} else {
@@ -54,11 +58,25 @@ func main() {
 	}
 	srv.run()
 
-	go func() { log.Fatal(serve(proxyListener, newProxy(OllamaURL, mon))) }()
+	proxy, dashboard := newServer(newProxy(OllamaURL, mon)), newServer(dashMux)
+	go func() { log.Fatal(proxy.Serve(proxyListener)) }()
+	go func() {
+		if err := dashboard.Serve(dashboardListener); err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
 	log.Printf("Dashboard su http://%s, proxy su http://%s", DashboardAddr, ProxyAddr)
-	log.Fatal(serve(dashboardListener, dashMux))
+
+	// Pulsante "Spegni": il tempo di rispondere alla pagina, poi il processo finisce.
+	// Le risposte ancora in corso nel proxy vengono interrotte.
+	<-srv.quit
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	if err := dashboard.Shutdown(ctx); err != nil {
+		log.Printf("spegnimento: %v", err)
+	}
 }
 
-func serve(l net.Listener, h http.Handler) error {
-	return (&http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}).Serve(l)
+func newServer(h http.Handler) *http.Server {
+	return &http.Server{Handler: h, ReadHeaderTimeout: 10 * time.Second}
 }
