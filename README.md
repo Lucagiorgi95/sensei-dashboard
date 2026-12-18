@@ -23,12 +23,21 @@ libere. Per vedere i messaggi d'errore: `go run .`
 
 Test: `go test .` · Prova dei contatori hardware: `go run . -hwtest`
 
+## Aggiornamenti automatici
+All'avvio e poi ogni 6 ore l'app chiede a GitHub (`api.github.com`) qual è l'ultima release: è l'unico
+collegamento a internet, e non invia dati. Se ce n'è una più nuova la scarica e ne verifica lo SHA-256.
+- Nessuna richiesta nella sessione: si installa e si riavvia da sola.
+- Altrimenti compare il pulsante "Aggiorna", perché il riavvio svuota lo storico.
+- Se la nuova versione non parte, torna da sola quella precedente.
+
+Per disattivarli avvia l'exe con `-no-update` (nel collegamento: `$s.Arguments = "-no-update"`).
+
 ## Pubblicare una release
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
-Prima aggiorna `version` in `main.go`: è il numero mostrato nella dashboard.
+Prima aggiorna `version` in `main.go`: se non coincide con il tag, la release si ferma.
 ```powershell
-git tag v1.1.0
-git push origin v1.1.0
+git tag v1.2.0
+git push origin v1.2.0
 ```
 
 ## Avvio automatico all'accesso
@@ -55,6 +64,6 @@ Con 11435 impostato e il monitor spento, Claude Code non raggiunge Ollama.
 | | RAM (working set) | CPU in 60 s |
 |---|---|---|
 | Dashboard chiusa | 17–21 MB | 0,004 s |
-| Dashboard aperta | 21,5 MB | 0,11 s |
+| Dashboard aperta | 21,5 MB (24,7 MB dopo un controllo aggiornamenti, v1.2.0) | 0,11 s |
 
 La CPU è ricavata dai cicli del processo. Con la dashboard chiusa non viene campionato nulla.

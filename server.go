@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"sync"
@@ -20,13 +19,15 @@ type server struct {
 
 	quit     chan struct{} // chiuso da /quit: main termina il programma
 	quitOnce sync.Once
+	restart  atomic.Bool // dopo la chiusura avvia la nuova versione
+	upd      *updater    // nil = aggiornamenti disattivati
 }
 
 func (s *server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /events", s.events)
 	mux.HandleFunc("POST /unload", s.unload)
 	mux.HandleFunc("POST /quit", s.shutdown)
-	mux.HandleFunc("GET /version", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, version) })
+	mux.HandleFunc("POST /update", s.update)
 }
 
 // run avvia i due cicli: modello ogni 2 s, hardware ogni secondo. Sono separati
@@ -69,7 +70,13 @@ func (s *server) events(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
+	var sent UpdateInfo
 	for {
+		if info := s.upd.Info(); info != sent {
+			sent = info
+			data, _ := json.Marshal(info)
+			fmt.Fprintf(w, "event: update\ndata: %s\n\n", data)
+		}
 		data, err := json.Marshal(s.mon.Snapshot())
 		if err != nil {
 			log.Printf("events: %v", err)
@@ -104,7 +111,42 @@ func (s *server) shutdown(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-	s.quitOnce.Do(func() { close(s.quit) })
+	s.stop()
+}
+
+func (s *server) stop() { s.quitOnce.Do(func() { close(s.quit) }) }
+
+// update installa la versione già scaricata e riavvia il programma.
+func (s *server) update(w http.ResponseWriter, r *http.Request) {
+	if !sameOrigin(w, r) {
+		return
+	}
+	if s.upd.Info().Ready == "" {
+		http.Error(w, "nessun aggiornamento pronto", http.StatusConflict)
+		return
+	}
+	if err := s.upd.Install(); err != nil {
+		log.Printf("aggiornamento: %v", err)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+	s.restart.Store(true)
+	s.stop()
+}
+
+// updateIfUnused aggiorna da solo, ma solo se non si perde nulla: nessuna richiesta in
+// corso e storico vuoto. Altrimenti la dashboard mostra il pulsante "Aggiorna".
+func (s *server) updateIfUnused() {
+	if snap := s.mon.Snapshot(); snap.InFlight > 0 || len(snap.Requests) > 0 {
+		return
+	}
+	if err := s.upd.Install(); err != nil {
+		log.Printf("aggiornamento: %v", err)
+		return
+	}
+	s.restart.Store(true)
+	s.stop()
 }
 
 func (s *server) unload(w http.ResponseWriter, r *http.Request) {

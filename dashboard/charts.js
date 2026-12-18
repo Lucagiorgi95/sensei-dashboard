@@ -147,7 +147,7 @@ function drawTable(requests) {
 // Due clic invece di una finestra di conferma, che bloccherebbe la pagina.
 // confirmLabel è una funzione: il testo può dipendere da cosa sta succedendo.
 function twoClicks(button, confirmLabel, action) {
-  const label = button.textContent;
+  let label = '';
   let timer = 0;
   const reset = () => {
     clearTimeout(timer);
@@ -162,6 +162,7 @@ function twoClicks(button, confirmLabel, action) {
       action();
       return;
     }
+    label = button.textContent;
     button.textContent = confirmLabel();
     button.classList.add('confirm');
     timer = setTimeout(reset, 5000);
@@ -184,9 +185,12 @@ twoClicks(document.getElementById('btn-unload'), () => 'Conferma: scarica',
   () => command('/unload', 'Modello non scaricato'));
 
 const BUSY = ['reading', 'generating', 'queued'];
-twoClicks(document.getElementById('btn-quit'),
-  () => (BUSY.includes($('state').dataset.state) ? 'Conferma: interrompe la risposta' : 'Conferma: spegni'),
-  async () => { if (await command('/quit', 'Monitor non spento')) showOffline(true); });
+const confirmStop = (text) => () =>
+  (BUSY.includes($('state').dataset.state) ? 'Conferma: interrompe la risposta' : text);
+twoClicks(document.getElementById('btn-quit'), confirmStop('Conferma: spegni'),
+  async () => { if (await command('/quit', 'Monitor non spento')) showOffline('stopped'); });
+twoClicks(document.getElementById('btn-update'), confirmStop('Conferma: aggiorna e riavvia'),
+  async () => { if (await command('/update', 'Aggiornamento non riuscito')) showOffline('updating'); });
 
 const themeButton = document.getElementById('btn-theme');
 

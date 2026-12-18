@@ -67,6 +67,8 @@
   Provata in Edge headless con dati finti: 5 stati, due temi, 480-1440 px, tooltip, conferma a due clic, offline.
 - **Versione 1.1.0 (18/12)**: pulsante "Spegni" (`POST /quit`, due clic, solo dalla stessa origine) e `GET /version`.
   Provato con l'exe vero in Edge: il processo esce con codice 0 e la pagina si ricollega al riavvio.
+- **Versione 1.2.0 (18/12)**: aggiornamento automatico da GitHub (`updater.go`, `POST /update`, evento "update" in
+  `/events`; sostituisce `GET /version`). Provato con exe veri: da solo, con il pulsante, ripristino se non parte.
 
 ## Bloccato
 (vuoto)

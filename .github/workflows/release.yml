@@ -22,6 +22,12 @@ jobs:
           go-version: stable
           cache: false # nessuna dipendenza da mettere in cache
 
+      # L'aggiornamento automatico confronta la versione nell'exe con il tag.
+      - name: Controlla la versione
+        run: |
+          $v = "v$(go run . -version)"
+          if ($v -ne $env:GITHUB_REF_NAME) { throw "main.go dice $v, il tag è $env:GITHUB_REF_NAME" }
+
       - name: Vet
         run: go vet .
 

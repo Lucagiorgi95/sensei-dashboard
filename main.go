@@ -6,23 +6,34 @@ import (
 	"context"
 	"embed"
 	"flag"
+	"fmt"
 	"io/fs"
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"runtime/debug"
+	"strings"
 	"time"
 )
 
-// version è mostrata nella dashboard: aggiornala prima di creare il tag della release.
-const version = "1.1.0"
+// version deve coincidere con il tag della release (il workflow lo controlla): serve
+// all'aggiornamento automatico. È var solo per poterla cambiare nelle prove con -ldflags.
+var version = "1.2.0"
 
 //go:embed dashboard
 var embedFS embed.FS
 
 func main() {
 	hwtest := flag.Bool("hwtest", false, "stampa 5 campioni hardware ed esce")
+	showVersion := flag.Bool("version", false, "stampa la versione ed esce")
+	noUpdate := flag.Bool("no-update", false, "non cercare aggiornamenti")
+	updated := flag.Bool("updated", false, "uso interno: avvio dopo un aggiornamento")
 	flag.Parse()
+	if *showVersion {
+		fmt.Println(version)
+		return
+	}
 	debug.SetMemoryLimit(32 << 20)
 
 	if *hwtest {
@@ -57,9 +68,23 @@ func main() {
 		log.Fatalf("proxy listener: %v", err)
 	}
 	srv.run()
+	// Con "go run" l'exe è temporaneo: niente da aggiornare.
+	if exe, err := os.Executable(); err == nil && !*noUpdate && !strings.Contains(exe, "go-build") {
+		srv.upd = newUpdater(releaseURL, exe)
+		// Dopo un aggiornamento non se ne installa subito un altro: evita cicli di riavvii.
+		go srv.upd.run(func() {
+			if !*updated {
+				srv.updateIfUnused()
+			}
+		})
+	}
 
 	proxy, dashboard := newServer(newProxy(OllamaURL, mon)), newServer(dashMux)
-	go func() { log.Fatal(proxy.Serve(proxyListener)) }()
+	go func() {
+		if err := proxy.Serve(proxyListener); err != http.ErrServerClosed {
+			log.Fatal(err)
+		}
+	}()
 	go func() {
 		if err := dashboard.Serve(dashboardListener); err != http.ErrServerClosed {
 			log.Fatal(err)
@@ -67,13 +92,19 @@ func main() {
 	}()
 	log.Printf("Dashboard su http://%s, proxy su http://%s", DashboardAddr, ProxyAddr)
 
-	// Pulsante "Spegni": il tempo di rispondere alla pagina, poi il processo finisce.
+	// Pulsante "Spegni" o aggiornamento: il tempo di rispondere alla pagina, poi il processo finisce.
 	// Le risposte ancora in corso nel proxy vengono interrotte.
 	<-srv.quit
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	if err := dashboard.Shutdown(ctx); err != nil {
 		log.Printf("spegnimento: %v", err)
+	}
+	if srv.restart.Load() {
+		proxy.Close() // libera la porta per la nuova versione
+		if err := srv.upd.Restart("http://" + DashboardAddr + "/"); err != nil {
+			log.Printf("aggiornamento: %v", err)
+		}
 	}
 }
 

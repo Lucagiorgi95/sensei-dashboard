@@ -112,26 +112,44 @@ function render(s) {
   drawTable(s.requests);
 }
 
-let stopped = false; // spento con il pulsante, non caduto
+const OFFLINE_TEXT = {
+  offline: ['Monitor non raggiungibile', 'I valori in pagina sono gli ultimi ricevuti. Riprovo da solo.'],
+  stopped: ['Monitor spento', 'Per riaccenderlo avvia sensei-dashboard.exe: questa pagina si ricollega da sola.'],
+  updating: ['Aggiornamento in corso', 'Il monitor si riavvia e questa pagina si ricarica da sola.'],
+};
+let offlineWhy = 'offline'; // resta il motivo scelto con un pulsante finché non ci si ricollega
 
-function showOffline(byUser = stopped) {
-  stopped = byUser;
-  const text = stopped ? 'Monitor spento' : 'Monitor non raggiungibile';
-  $('state').dataset.state = stopped ? 'stopped' : 'offline';
+function showOffline(why = offlineWhy) {
+  offlineWhy = why;
+  const [text, detail] = OFFLINE_TEXT[why];
+  $('state').dataset.state = why;
   set('state-text', text);
-  set('state-detail', stopped
-    ? 'Per riaccenderlo avvia sensei-dashboard.exe: questa pagina si ricollega da sola.'
-    : 'I valori in pagina sono gli ultimi ricevuti. Riprovo da solo.');
+  set('state-detail', detail);
   document.title = `${text} · sensei`;
   document.body.classList.add('offline');
-  $('btn-unload').disabled = true;
-  $('btn-quit').disabled = true;
+  for (const id of ['btn-unload', 'btn-quit', 'btn-update']) $(id).disabled = true;
+}
+
+let pageVersion = '';
+
+function renderUpdate(u) {
+  // Dopo un aggiornamento questa pagina è quella vecchia.
+  if (pageVersion && pageVersion !== u.version) return location.reload();
+  pageVersion = u.version;
+  set('m-version', u.version);
+  set('m-update', !u.enabled ? 'disattivati'
+    : u.ready ? `pronta la ${u.ready}`
+    : u.error ? '⚠ controllo non riuscito'
+    : u.checked ? `controllati alle ${clock(u.checked)}` : 'primo controllo in arrivo');
+  $('m-update').title = u.error || '';
+  const button = $('btn-update');
+  button.hidden = !u.ready;
+  button.disabled = false;
+  if (u.ready && !button.classList.contains('confirm')) set('btn-update', `Aggiorna alla ${u.ready}`);
 }
 
 const source = new EventSource('/events');
-source.onopen = async () => {
-  stopped = false;
-  try { set('m-version', await (await fetch('/version')).text()); } catch { /* resta il trattino */ }
-};
+source.onopen = () => { offlineWhy = 'offline'; };
+source.addEventListener('update', (e) => renderUpdate(JSON.parse(e.data)));
 source.onmessage = (e) => render(JSON.parse(e.data));
 source.onerror = () => showOffline();
