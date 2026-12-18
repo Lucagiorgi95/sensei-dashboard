@@ -1,0 +1,73 @@
+# PROGRESS — sensei-dashboard
+
+**PROGETTO FINITO**: tutti i compiti sono completati (18/12/2026).
+
+| Compito | Cosa | Stato |
+|---|---|---|
+| T00 | Preparazione ambiente (Go, Node) | ✅ |
+| T01 | Scheletro main.go (due server, embed) | ✅ |
+| T02 | Proxy puro + test | ✅ |
+| T03 | Ring buffer + test | ✅ |
+| T04 | Metriche /v1/messages + test | ✅ |
+| T05 | Metriche /api/chat e /api/generate + test | ✅ |
+| T06 | Monitor: stato e statistiche + test | ✅ |
+| T07 | Polling Ollama, /events, /unload | ✅ |
+| T08 | GPU via PDH, flag -hwtest | ✅ |
+| T09 | CPU, RAM, campionamento solo con client | ✅ |
+| T10 | HTML + CSS | ✅ |
+| T11 | app.js: valori e stato | ✅ |
+| T12 | charts.js: grafici, tabella, pulsanti | ✅ |
+| T13 | Prova reale e misure di consumo | ✅ |
+| T14 | Build finale e avvio automatico | ✅ |
+
+## Già pronto (preparato e compilato per Windows il 18/12)
+- `types.go`: contratto dati (Snapshot e costanti). Non modificarlo.
+- `pdh_windows.go`: chiamate PDH (contatori GPU/CPU) con la sola libreria standard. Non modificarlo.
+- `mem_windows.go`: `ramMB()`. Non modificarlo.
+- `testdata/`: stream di esempio Anthropic e Ollama, `snapshot.json` di esempio.
+- `main.go`: due `http.Server` (proxy su 11435, dashboard su 8090), `embed.FS` per `dashboard/`,
+  flag `-hwtest`, `ReadHeaderTimeout: 10s` su entrambi i server.
+- `proxy.go`: `newProxy(target, obs)` con `httputil.NewSingleHostReverseProxy` e `FlushInterval = -1`.
+- `meter.go`: `meterBody`, avvolge il body delle risposte di generazione e avvisa il Monitor.
+- `proxy_test.go`: 5 test (`GetVersion`, `PostBody`, `404`, `Streaming`, `UpstreamDown`) tutti verdi.
+- Nessuna dipendenza esterna: solo la libreria standard di Go.
+
+## Note dai compiti
+- **T00**: verificato Go 1.27.5 e Node 22.23.0; `go vet .` e `go build` completano senza errori.
+- **T01**: `main.go` compilato con `//go:embed dashboard`, due `ServeMux`
+  (`dashMux` e `proxyMux`), due `http.Server`, flag `-hwtest`, proxy in goroutine, dashboard in main.
+  `debug.SetMemoryLimit(32<<20)` aggiunto durante T07.
+- **T02**: `proxy.go` e `proxy_test.go` verdi. Proxy inoltra tutto (inclusi 404), flush immediato,
+  `ErrorHandler` 502. Test: GET `/api/version` (body esatto), POST con body,
+  404 upstream → 404 client, streaming: primo byte in <200ms.
+- **T03**: `ring.go` (`NewRing`, `Push`, `Items`, `Last`, `Len`, con mutex) e `ring_test.go` verdi.
+  `Items()` restituisce una copia mai nil (JSON `[]`, non `null`). `NewRing(n)` richiede n > 0.
+- **T04**: `proxy.go` riscritto (il tentativo precedente non compilava, aveva un timeout di 5 minuti e
+  teneva in memoria le risposte). Sono misurate solo `/v1/messages`, `/api/chat`, `/api/generate`
+  (`isGeneration`): il 404 normale di `count_tokens` non deve dare stato "error".
+- **T05**: PromptTok è il prompt TOTALE, cache compresa. Verificato su Ollama 0.40.24: in `/v1/messages`
+  i valori veri arrivano in `message_delta` e `input_tokens` ESCLUDE la cache; nelle API native
+  `prompt_eval_count` la COMPRENDE (`prompt_eval_cached_count`). Il "thinking" conta come primo token.
+- **T06**: `state.go`. Il proxy parla con il Monitor tramite l'interfaccia `requestObserver`.
+- **T07**: `ollama.go`, `server.go`, `server_test.go`. Due cicli separati (modello 2 s, hardware 1 s),
+  fermi con 0 client. `/unload` rifiuta le richieste da altri siti.
+- **T08/T09**: `hw_windows.go`. La memoria condivisa è quella della scheda con più VRAM usata.
+  Valori plausibili con `-hwtest` (VRAM 1,6 GB a vuoto, 8,5-8,9 GB con il modello; GPU 93% mentre genera).
+  Non confrontati a occhio con Gestione attività.
+- **T10-T12**: dashboard provata in Edge headless con dati finti e reali: stati, grafici, tabella, tema,
+  scaricamento del modello, "offline". Nessun errore JS.
+- **T13**: decode ~46 t/s, prefill ~530 t/s (1697 token senza cache). Consumi dell'exe finale:
+  chiusa 17-21 MB e 0,004 s CPU/min; aperta 21,5 MB e 0,11 s CPU/min (cicli del processo, perché
+  `Get-Process` segnava 0). Obiettivi (< 25 MB, < 1 s/min) raggiunti.
+  Con il modello caricato la memoria condivisa è ~1,0 GB: oltre la soglia di 512 MB, quindi è sempre rossa.
+- **T14**: README aggiornato. Avvio automatico con collegamento in Esecuzione automatica invece di
+  `schtasks` (virgolette non valide in PowerShell, diritti di amministratore, arresto dopo 72 ore).
+
+## Bloccato
+(vuoto)
+
+## Ambiente
+- Windows 10 Pro 19045. GPU AMD RX 6700 10 GB, backend Vulkan. RAM 16 GB.
+- Ollama 0.40.23 su http://127.0.0.1:11434, avviato con `ollama serve` (log: `server-cli.log`).
+- Modello qwen3.5:9b-cc, num_ctx 131072, flash attention + cache q8_0 (~7,3 GB di VRAM).
+- Claude Code usa `/v1/messages?beta=true`; `/v1/messages/count_tokens` risponde 404 (normale).

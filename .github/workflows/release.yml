@@ -1,0 +1,37 @@
+# Pubblica una release con l'exe quando arriva un tag di versione:
+#   git tag v1.0.0
+#   git push origin v1.0.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # serve per creare la release
+
+jobs:
+  release:
+    runs-on: windows-latest # il codice usa API di Windows
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false # nessuna dipendenza da mettere in cache
+
+      - name: Vet
+        run: go vet .
+
+      - name: Test
+        run: go test -count=1 .
+
+      - name: Build
+        run: go build -trimpath -ldflags="-s -w -H=windowsgui" -o sensei-dashboard.exe .
+
+      - name: Crea la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME sensei-dashboard.exe --verify-tag --generate-notes

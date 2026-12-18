@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="it" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sensei-dashboard</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>sensei-dashboard</h1>
+    <span id="state-badge" class="badge">–</span>
+    <span class="spacer"></span>
+    <button id="btn-unload" type="button">Scarica modello</button>
+    <button id="btn-theme" type="button">Tema</button>
+  </header>
+
+  <section class="card status">
+    <div id="state-pills">
+      <span data-state="idle">idle</span>
+      <span data-state="unloaded">unloaded</span>
+      <span data-state="reading">reading</span>
+      <span data-state="generating">generating</span>
+      <span data-state="queued">queued</span>
+      <span data-state="error">error</span>
+    </div>
+    <span id="state-text">in attesa di dati…</span>
+    <span class="spacer"></span>
+    <span id="state-last" class="muted">–</span>
+    <p id="ctx-warning" class="warn" hidden>⚠ L'ultimo prompt occupa più di metà del contesto: conviene fare /clear o /compact.</p>
+  </section>
+
+  <main class="grid">
+    <section class="card">
+      <h2>Model</h2>
+      <div id="m-name" class="name">–</div>
+      <dl>
+        <dt>Context</dt><dd id="m-ctx">–</dd>
+        <dt>Backend</dt><dd id="m-backend">–</dd>
+        <dt>Decode avg</dt><dd id="m-decode-avg">–</dd>
+        <dt>Prefill avg</dt><dd id="m-prefill-avg">–</dd>
+        <dt>In / out</dt><dd id="m-per-req">–</dd>
+        <dt>Reused</dt><dd id="m-reused">–</dd>
+        <dt>Since</dt><dd id="m-since">–</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Speed</h2>
+      <div class="big"><span id="sp-decode">–</span> <small>tok/s decode</small></div>
+      <div id="sp-decode-minmax" class="muted">–</div>
+      <div class="mid"><span id="sp-prefill">–</span> <small>tok/s prefill</small></div>
+      <div id="sp-prefill-minmax" class="muted">–</div>
+      <svg id="spark-decode" class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </section>
+
+    <section class="card">
+      <h2>GPU load</h2>
+      <div class="big"><span id="gpu-load">–</span></div>
+      <svg id="spark-gpu" class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </section>
+
+    <section class="card">
+      <h2>VRAM</h2>
+      <div class="big"><span id="vram-used">–</span> <small>/ <span id="vram-total">–</span></small></div>
+      <div class="muted">condivisa: <span id="vram-shared">–</span></div>
+      <svg id="spark-vram" class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </section>
+
+    <section class="card">
+      <h2>GPU temp</h2>
+      <div class="big"><span id="gpu-temp">–</span></div>
+    </section>
+
+    <section class="card">
+      <h2>Power</h2>
+      <div class="big"><span id="power">–</span></div>
+    </section>
+
+    <section class="card">
+      <h2>PCIe</h2>
+      <div class="big"><span id="pcie">–</span></div>
+    </section>
+
+    <section class="card">
+      <h2>CPU</h2>
+      <div class="big"><span id="cpu">–</span></div>
+      <svg id="spark-cpu" class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg>
+    </section>
+
+    <section class="card">
+      <h2>RAM</h2>
+      <div class="big"><span id="ram-used">–</span> <small>/ <span id="ram-total">–</span></small></div>
+    </section>
+
+    <section class="card">
+      <h2>Offload GPU</h2>
+      <div class="big"><span id="offload">–</span></div>
+      <div id="offload-detail" class="muted">–</div>
+    </section>
+  </main>
+
+  <div class="bottom">
+    <section class="card context">
+      <h2>Context</h2>
+      <div class="ring">
+        <svg id="ctx-ring" viewBox="0 0 100 100" aria-hidden="true">
+          <circle class="ring-bg" cx="50" cy="50" r="40"></circle>
+          <circle id="ctx-ring-fg" cx="50" cy="50" r="40" transform="rotate(-90 50 50)"></circle>
+        </svg>
+        <span id="ctx-pct">–</span>
+      </div>
+      <div id="ctx-detail" class="muted">–</div>
+    </section>
+
+    <section class="card">
+      <h2>Requests</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Time</th><th>Status</th><th>Prompt</th><th>Reused</th><th>Output</th>
+              <th>Prefill t/s</th><th>Decode t/s</th><th>TTFT</th></tr>
+          </thead>
+          <tbody id="req-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="tip" hidden></div>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

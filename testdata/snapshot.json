@@ -1,0 +1,101 @@
+{
+  "time": "2026-12-18T16:20:00+01:00",
+  "state": "generating",
+  "in_flight": 1,
+  "model": {
+    "name": "qwen3.5:9b-cc",
+    "loaded": true,
+    "size_bytes": 7623000000,
+    "vram_bytes": 7623000000,
+    "context_length": 131072,
+    "expires_at": "2318-04-01T00:00:00+01:00",
+    "ollama_version": "0.40.23",
+    "backend": "Vulkan"
+  },
+  "hw": {
+    "gpu_load_pct": 97,
+    "vram_used_mb": 8120,
+    "vram_total_mb": 10240,
+    "shared_used_mb": 140,
+    "gpu_temp_c": -1,
+    "power_w": -1,
+    "cpu_pct": 12,
+    "ram_used_mb": 9800,
+    "ram_total_mb": 16310
+  },
+  "history": {
+    "gpu_load": [
+      4,
+      5,
+      96,
+      98,
+      97
+    ],
+    "vram_mb": [
+      8100,
+      8110,
+      8120,
+      8120,
+      8120
+    ],
+    "cpu": [
+      3,
+      4,
+      11,
+      12,
+      12
+    ],
+    "decode_tps": [
+      41.2,
+      40.1,
+      39.8
+    ],
+    "prefill_tps": [
+      146.5,
+      79.4,
+      211
+    ]
+  },
+  "requests": [
+    {
+      "time": "2026-12-18T16:19:30+01:00",
+      "model": "qwen3.5:9b-cc",
+      "endpoint": "/v1/messages",
+      "status": 200,
+      "prompt_tokens": 27982,
+      "reused_tokens": 26683,
+      "output_tokens": 1051,
+      "ttft_ms": 16370,
+      "total_ms": 42734,
+      "prefill_tps": 79.4,
+      "decode_tps": 39.8
+    },
+    {
+      "time": "2026-12-18T16:16:00+01:00",
+      "model": "qwen3.5:9b-cc",
+      "endpoint": "/v1/messages",
+      "status": 500,
+      "error": "upstream: context canceled",
+      "prompt_tokens": 74129,
+      "reused_tokens": 36372,
+      "output_tokens": 0,
+      "ttft_ms": 0,
+      "total_ms": 300000,
+      "prefill_tps": 0,
+      "decode_tps": 0
+    }
+  ],
+  "stats": {
+    "since": "2026-12-18T13:20:00+01:00",
+    "count": 2,
+    "decode_avg": 40.4,
+    "decode_min": 39.8,
+    "decode_max": 41.2,
+    "prefill_avg": 145.6,
+    "prefill_min": 79.4,
+    "prefill_max": 211,
+    "avg_in": 51055,
+    "avg_out": 525,
+    "reused_pct": 62
+  }
+}

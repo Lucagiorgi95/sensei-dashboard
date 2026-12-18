@@ -1,0 +1,2 @@
+# I file di prova vanno letti byte per byte: niente conversione dei fine riga.
+testdata/* -text

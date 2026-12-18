@@ -1,1 +1,57 @@
 # sensei-dashboard
+
+Proxy trasparente e dashboard leggera per monitorare Ollama (usato da Claude Code) su Windows.
+Un solo eseguibile Go, senza dipendenze esterne, raggiungibile solo da questo PC.
+
+## Porte
+- Proxy: http://127.0.0.1:11435 → Ollama 11434
+- Dashboard: http://127.0.0.1:8090
+
+Nella dashboard compaiono solo le richieste che passano dal proxy (`/v1/messages`, `/api/chat`,
+`/api/generate`). Temperatura, consumo e PCIe della GPU restano "n/d": Windows non li fornisce.
+
+## Build e avvio
+```powershell
+Stop-Process -Name sensei-dashboard -ErrorAction SilentlyContinue   # Windows blocca l'exe in uso
+go build -ldflags="-s -w -H=windowsgui" -o sensei-dashboard.exe .
+.\sensei-dashboard.exe
+```
+Parte senza finestra; per fermarlo usa la prima riga. Se non parte, controlla che le due porte siano
+libere. Per vedere i messaggi d'errore: `go run .`
+
+Test: `go test .` · Prova dei contatori hardware: `go run . -hwtest`
+
+## Pubblicare una release
+Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+## Avvio automatico all'accesso
+Crea un collegamento nella cartella Esecuzione automatica (non servono diritti di amministratore):
+```powershell
+$s = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Startup'))\sensei-dashboard.lnk")
+$s.TargetPath = "C:\Users\lucag\Desktop\Progetti\sensei-dashboard\sensei-dashboard.exe"
+$s.Save()
+```
+Per toglierlo:
+```powershell
+Remove-Item "$([Environment]::GetFolderPath('Startup'))\sensei-dashboard.lnk"
+```
+
+## Claude Code attraverso il proxy
+Imposta la variabile nella finestra da cui avvii Claude Code, prima di avviarlo:
+```powershell
+$env:ANTHROPIC_BASE_URL="http://127.0.0.1:11435"   # con il monitor acceso
+$env:ANTHROPIC_BASE_URL="http://127.0.0.1:11434"   # per tornare indietro, o se il monitor è spento
+```
+Con 11435 impostato e il monitor spento, Claude Code non raggiunge Ollama.
+
+## Consumi misurati (18/12/2026)
+| | RAM (working set) | CPU in 60 s |
+|---|---|---|
+| Dashboard chiusa | 17–21 MB | 0,004 s |
+| Dashboard aperta | 21,5 MB | 0,11 s |
+
+La CPU è ricavata dai cicli del processo. Con la dashboard chiusa non viene campionato nulla.
