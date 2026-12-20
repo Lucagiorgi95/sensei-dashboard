@@ -174,7 +174,7 @@ function render(s) {
 
 const OFFLINE_TEXT = {
   offline: ['Monitor non raggiungibile', 'I valori in pagina sono gli ultimi ricevuti. Riprovo da solo.'],
-  stopped: ['Monitor spento', 'Per riaccenderlo avvia sensei-dashboard.exe: questa pagina si ricollega da sola.'],
+  stopped: ['Monitor spento', 'Per riaccenderlo avvia Sensei.exe: questa pagina si ricollega da sola.'],
   updating: ['Aggiornamento in corso', 'Il monitor si riavvia e questa pagina si ricarica da sola.'],
 };
 let offlineWhy = 'offline'; // resta il motivo scelto con un pulsante finché non ci si ricollega

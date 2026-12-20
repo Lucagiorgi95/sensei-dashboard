@@ -22,7 +22,7 @@ import (
 // esecuzione, non di sovrascriverlo.
 
 const (
-	assetName        = "sensei-dashboard.exe"
+	assetName        = "Sensei.exe"     // fino alla 1.4.1 era sensei-dashboard.exe: la release li allega tutti e due
 	updateFirstCheck = 15 * time.Second // all'accesso la rete può non essere ancora pronta
 	updateInterval   = 6 * time.Hour
 	updateRetry      = 10 * time.Minute

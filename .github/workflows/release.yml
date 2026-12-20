@@ -35,9 +35,12 @@ jobs:
         run: go test -count=1 .
 
       - name: Build
-        run: go build -trimpath -ldflags="-s -w -H=windowsgui" -o sensei-dashboard.exe .
+        run: go build -trimpath -ldflags="-s -w -H=windowsgui" -o Sensei.exe .
 
+      # Le versioni fino alla 1.4.1 si aggiornano cercando sensei-dashboard.exe: stesso file, vecchio nome.
       - name: Crea la release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME sensei-dashboard.exe --verify-tag --generate-notes
+        run: |
+          Copy-Item Sensei.exe sensei-dashboard.exe
+          gh release create $env:GITHUB_REF_NAME Sensei.exe sensei-dashboard.exe --verify-tag --generate-notes

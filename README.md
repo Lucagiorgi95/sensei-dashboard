@@ -16,9 +16,9 @@ temperatura della memoria ("n/d"). Senza driver AMD questi riquadri non compaion
 
 ## Build e avvio
 ```powershell
-Stop-Process -Name sensei-dashboard -ErrorAction SilentlyContinue   # Windows blocca l'exe in uso
-go build -ldflags="-s -w -H=windowsgui" -o sensei-dashboard.exe .
-.\sensei-dashboard.exe
+Stop-Process -Name Sensei -ErrorAction SilentlyContinue   # Windows blocca l'exe in uso
+go build -ldflags="-s -w -H=windowsgui" -o Sensei.exe .
+.\Sensei.exe
 ```
 Parte senza finestra e apre la dashboard nel browser predefinito. Se è già in esecuzione, riavviarlo apre solo
 la pagina. Per spegnerlo usa il pulsante "Spegni" della dashboard (due clic): ferma monitor e
@@ -38,21 +38,24 @@ collegamento a internet, e non invia dati. Se ce n'è una più nuova la scarica 
 - Altrimenti compare il pulsante "Aggiorna", perché il riavvio svuota lo storico.
 - Se la nuova versione non parte, torna da sola quella precedente.
 
+Le release allegano l'exe due volte, come `Sensei.exe` e come `sensei-dashboard.exe` (il nome fino alla 1.4.1), così anche
+le copie vecchie si aggiornano. L'aggiornamento non cambia il nome del file: una copia vecchia va rinominata a mano, a programma spento.
+
 Per disattivarli avvia l'exe con `-no-update` (nel collegamento: `$s.Arguments = "-no-update"`).
 
 ## Pubblicare una release
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
 Prima aggiorna `version` in `main.go`: se non coincide con il tag, la release si ferma.
 ```powershell
-git tag v1.4.1
-git push origin v1.4.1
+git tag v1.4.2
+git push origin v1.4.2
 ```
 
 ## Avvio automatico all'accesso
 Crea un collegamento nella cartella Esecuzione automatica (non servono diritti di amministratore):
 ```powershell
 $s = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Startup'))\sensei-dashboard.lnk")
-$s.TargetPath = "C:\Users\lucag\Desktop\Progetti\sensei-dashboard\sensei-dashboard.exe"
+$s.TargetPath = "C:\Users\lucag\Desktop\Progetti\sensei-dashboard\Sensei.exe"
 $s.Save()
 ```
 Per toglierlo:
