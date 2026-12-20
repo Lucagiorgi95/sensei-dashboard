@@ -59,7 +59,8 @@
 - **T13**: decode ~46 t/s, prefill ~530 t/s (1697 token senza cache). Consumi dell'exe finale:
   chiusa 17-21 MB e 0,004 s CPU/min; aperta 21,5 MB e 0,11 s CPU/min (cicli del processo, perché
   `Get-Process` segnava 0). Obiettivi (< 25 MB, < 1 s/min) raggiunti.
-  Con il modello caricato la memoria condivisa è ~1,0 GB: oltre la soglia di 512 MB, quindi è sempre rossa.
+  Con il modello caricato la memoria condivisa è ~1,0 GB: la soglia dell'avviso, prima 512 MB
+  e quindi sempre rossa, è ora 1,5 GB (`SHARED_HIGH_MB` in `app.js`; dalla 1.3.0).
 - **T14**: README aggiornato. Avvio automatico con collegamento in Esecuzione automatica invece di
   `schtasks` (virgolette non valide in PowerShell, diritti di amministratore, arresto dopo 72 ore).
 - **Revisione grafica (18/12)**: `dashboard/` riscritta, tutta in italiano. In alto attività, velocità e
@@ -69,6 +70,17 @@
   Provato con l'exe vero in Edge: il processo esce con codice 0 e la pagina si ricollega al riavvio.
 - **Versione 1.2.0 (18/12)**: aggiornamento automatico da GitHub (`updater.go`, `POST /update`, evento "update" in
   `/events`; sostituisce `GET /version`). Provato con exe veri: da solo, con il pulsante, ripristino se non parte.
+- **Sensori della scheda video (20/12)**: `adl_windows.go` legge il driver AMD (ADL). I dati viaggiano nell'evento "gpu"
+  di `/events`, così `types.go` non cambia. La RX 6700 non fornisce temperatura di memoria e VRM (verificato con
+  l'elenco dei sensori del driver). Provato con l'exe vero: a riposo 43 °C, 8 W, ventole ferme; mentre genera
+  70 °C (75 nel punto più caldo), 150 W, 1.400 giri/min. Pagina aperta: ~24 MB, 0,15-0,21 s CPU/min
+  (prima, con lo stesso metodo: ~20,5 MB, 0,13-0,15 s). A pagina chiusa non rimisurato.
+- **Versione 1.3.0 (20/12), grafica a pannello di strumenti**: nero, verde e rosso (scartate dall'utente la versione tutta rosso e oro
+  e quella con l'oro sulla base blu). Schede staccate, indicatori a celle (`meter` in `charts.js`), alone del riquadro
+  attività secondo lo stato, CPU e RAM accanto alla tabella. `theme.js`: interruttore 3D con luna e sole a particelle,
+  disegnato solo durante il passaggio (0,85 s); rispetta "riduci animazioni". Provata in Edge headless con dati finti:
+  scrittura, errore, avvisi, senza modello, offline; due temi, 480-1440 px.
+- Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato
 (vuoto)

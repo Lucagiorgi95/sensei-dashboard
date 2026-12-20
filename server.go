@@ -14,8 +14,9 @@ import (
 type server struct {
 	mon     *Monitor
 	ollama  *ollamaClient
-	sample  func() HWSample // nil = niente campionamento hardware
-	clients atomic.Int32    // dashboard collegate a /events
+	sample  func() HWSample    // nil = niente campionamento hardware
+	sensors func() *GPUSensors // nil = niente sensori della scheda video
+	clients atomic.Int32       // dashboard collegate a /events
 
 	quit     chan struct{} // chiuso da /quit: main termina il programma
 	quitOnce sync.Once
@@ -76,6 +77,12 @@ func (s *server) events(w http.ResponseWriter, r *http.Request) {
 			sent = info
 			data, _ := json.Marshal(info)
 			fmt.Fprintf(w, "event: update\ndata: %s\n\n", data)
+		}
+		if s.sensors != nil {
+			if g := s.sensors(); g != nil {
+				data, _ := json.Marshal(g)
+				fmt.Fprintf(w, "event: gpu\ndata: %s\n\n", data)
+			}
 		}
 		data, err := json.Marshal(s.mon.Snapshot())
 		if err != nil {

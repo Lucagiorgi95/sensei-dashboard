@@ -4,20 +4,25 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>sensei-dashboard</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23b92a1c'/%3E%3Ctext x='16' y='24' font-size='22' font-weight='700' font-family='Yu Gothic,MS Gothic,sans-serif' text-anchor='middle' fill='%23fff'%3E%E5%85%88%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>sensei</h1>
-    <span id="m-name" class="name">–</span>
-    <span id="m-backend" class="muted">–</span>
+    <h1><span class="seal" lang="ja" aria-hidden="true">先<br>生</span>sensei</h1>
+    <div class="about">
+      <span id="m-name" class="name">–</span>
+      <span id="m-backend" class="muted">–</span>
+    </div>
     <span class="spacer"></span>
     <span id="notice" class="bad" role="status"></span>
-    <button id="btn-update" type="button" class="update" hidden>Aggiorna</button>
-    <button id="btn-unload" type="button" disabled>Scarica modello</button>
-    <button id="btn-theme" type="button">Tema chiaro</button>
-    <button id="btn-quit" type="button" title="Spegne il monitor e il proxy 11435. Ollama resta acceso.">Spegni</button>
+    <button id="btn-update" type="button" class="btn update" hidden>Aggiorna</button>
+    <button id="btn-unload" type="button" class="btn" disabled>Scarica modello</button>
+    <button id="btn-theme" type="button" class="toggle" role="switch" aria-checked="true" aria-label="Tema scuro">
+      <span class="thumb"></span>
+      <canvas aria-hidden="true"></canvas>
+    </button>
+    <button id="btn-quit" type="button" class="btn quit" title="Spegne il monitor e il proxy 11435. Ollama resta acceso.">Spegni</button>
   </header>
 
   <main>
@@ -44,6 +49,7 @@
           <ul class="legend">
             <li><i class="key reused"></i>già in cache</li>
             <li><i class="key fresh"></i>da leggere</li>
+            <li><i class="key limit"></i>metà contesto</li>
           </ul>
         </div>
         <div class="figure"><span id="ctx-pct">–</span> <small id="ctx-detail"></small></div>
@@ -57,30 +63,57 @@
       </section>
     </div>
 
-    <div class="row hw">
+    <div class="row gpu" aria-label="Scheda video">
       <section class="panel">
         <h2>GPU</h2>
         <div class="figure"><span id="gpu-load">–</span></div>
-        <div id="gpu-extra" class="muted"></div>
+        <div id="mt-gpu" class="meter" aria-hidden="true"></div>
+        <dl class="sensor" hidden>
+          <dt>Frequenza</dt><dd id="gpu-clock">–</dd>
+          <dt>Tensione</dt><dd id="gpu-volt">–</dd>
+        </dl>
         <svg id="spark-gpu" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
       </section>
       <section class="panel">
         <h2>VRAM</h2>
         <div class="figure"><span id="vram-used">–</span> <small>di <span id="vram-total">–</span></small></div>
-        <div class="muted">più <span id="vram-shared">–</span> in memoria condivisa</div>
+        <div id="mt-vram" class="meter" aria-hidden="true"></div>
+        <dl>
+          <dt>Occupata</dt><dd id="vram-pct">–</dd>
+          <dt class="sensor" hidden>Attività</dt><dd id="vram-load" class="sensor" hidden>–</dd>
+          <dt>RAM condivisa</dt><dd id="vram-shared">–</dd>
+        </dl>
         <svg id="spark-vram" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
       </section>
-      <section class="panel">
-        <h2>CPU</h2>
-        <div class="figure"><span id="cpu">–</span></div>
-        <div class="muted">ultimi 2 minuti</div>
-        <svg id="spark-cpu" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <section class="panel sensor" hidden>
+        <h2>Temperatura GPU</h2>
+        <div class="figure"><span id="temp">–</span></div>
+        <div id="mt-temp" class="meter" aria-hidden="true"></div>
+        <dl>
+          <dt>Punto più caldo</dt><dd id="temp-hot">–</dd>
+          <dt>Memoria</dt><dd id="temp-mem">–</dd>
+        </dl>
+        <svg id="spark-temp" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
       </section>
-      <section class="panel">
-        <h2>RAM</h2>
-        <div class="figure"><span id="ram-used">–</span> <small>di <span id="ram-total">–</span></small></div>
-        <div class="muted">ultimi 2 minuti</div>
-        <svg id="spark-ram" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <section class="panel sensor" hidden>
+        <h2>Consumo GPU</h2>
+        <div class="figure"><span id="power">–</span></div>
+        <div id="mt-power" class="meter" aria-hidden="true"></div>
+        <dl title="Solo il chip grafico, non l'intera scheda.">
+          <dt>Media in 2 min</dt><dd id="power-avg">–</dd>
+          <dt>Massimo in 2 min</dt><dd id="power-max">–</dd>
+        </dl>
+        <svg id="spark-power" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </section>
+      <section class="panel sensor" hidden>
+        <h2>Ventole</h2>
+        <div class="figure"><span id="fan">–</span> <small id="fan-unit">giri/min</small></div>
+        <div id="mt-fan" class="meter" aria-hidden="true"></div>
+        <dl>
+          <dt>Velocità</dt><dd id="fan-pct">–</dd>
+          <dt>Massimo in 2 min</dt><dd id="fan-max">–</dd>
+        </dl>
+        <svg id="spark-fan" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
       </section>
     </div>
 
@@ -98,30 +131,50 @@
         </div>
       </section>
 
-      <section class="panel">
-        <h2>Da quando il monitor è acceso</h2>
-        <dl>
-          <dt>Versione</dt><dd id="m-version">–</dd>
-          <dt>Aggiornamenti</dt><dd id="m-update">–</dd>
-          <dt>Avvio</dt><dd id="m-since">–</dd>
-          <dt>Richieste</dt><dd id="m-count">–</dd>
-          <dt>Scrittura media</dt><dd id="m-decode-avg">–</dd>
-          <dt>Lettura media</dt><dd id="m-prefill-avg">–</dd>
-          <dt>Prompt medio</dt><dd id="m-avg-in">–</dd>
-          <dt>Risposta media</dt><dd id="m-avg-out">–</dd>
-          <dt>Prompt già in cache</dt><dd id="m-reused">–</dd>
-        </dl>
-        <h2>Modello caricato</h2>
-        <dl>
-          <dt>Contesto massimo</dt><dd id="m-ctx">–</dd>
-          <dt>Dimensione</dt><dd id="m-size">–</dd>
-          <dt>Quota in VRAM</dt><dd id="offload">–</dd>
-        </dl>
-      </section>
+      <div class="side">
+        <div class="pair">
+          <section class="panel">
+            <h2>CPU</h2>
+            <div class="figure"><span id="cpu">–</span></div>
+            <div id="mt-cpu" class="meter" aria-hidden="true"></div>
+            <svg id="spark-cpu" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </section>
+          <section class="panel">
+            <h2>RAM <span id="ram-total">–</span></h2>
+            <div class="figure"><span id="ram-used">–</span></div>
+            <div id="mt-ram" class="meter" aria-hidden="true"></div>
+            <svg id="spark-ram" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </section>
+        </div>
+        <section class="panel stats">
+          <h2>Da quando il monitor è acceso</h2>
+          <dl>
+            <dt>Versione</dt><dd id="m-version">–</dd>
+            <dt>Aggiornamenti</dt><dd id="m-update">–</dd>
+            <dt>Avvio</dt><dd id="m-since">–</dd>
+            <dt>Richieste</dt><dd id="m-count">–</dd>
+            <dt>Scrittura media</dt><dd id="m-decode-avg">–</dd>
+            <dt>Lettura media</dt><dd id="m-prefill-avg">–</dd>
+            <dt>Prompt medio</dt><dd id="m-avg-in">–</dd>
+            <dt>Risposta media</dt><dd id="m-avg-out">–</dd>
+            <dt>Prompt già in cache</dt><dd id="m-reused">–</dd>
+          </dl>
+          <h2>Modello caricato</h2>
+          <dl>
+            <dt>Contesto massimo</dt><dd id="m-ctx">–</dd>
+            <dt>Dimensione</dt><dd id="m-size">–</dd>
+            <dt>Quota in VRAM</dt><dd id="offload">–</dd>
+          </dl>
+        </section>
+      </div>
     </div>
   </main>
 
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity=".32"/><stop offset="1" stop-opacity=".02"/></linearGradient>
+  </svg>
   <div id="tip" hidden></div>
+  <script src="theme.js"></script>
   <script src="charts.js"></script>
   <script src="app.js"></script>
 </body>

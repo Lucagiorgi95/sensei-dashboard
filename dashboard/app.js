@@ -21,7 +21,23 @@ const STATE_TEXT = {
   error: 'Ultima richiesta fallita',
 };
 
-const ramHistory = []; // il server non la invia: si accumula finché la pagina è aperta
+// Con il modello caricato la memoria condivisa è già ~1,0 GB: oltre questa soglia la VRAM è piena.
+const SHARED_HIGH_MB = 1536;
+
+// Limiti del punto più caldo: la RX 6700 rallenta da sola a 110 °C.
+const HOT_WARN_C = 95;
+const HOT_BAD_C = 105;
+
+// Serie che il server non invia: si accumulano finché la pagina è aperta.
+const ramHistory = [];
+const tempHistory = [];
+const powerHistory = [];
+const fanHistory = [];
+
+function keep(history, v) {
+  if (v >= 0) history.push(v);
+  if (history.length > HISTORY_LEN) history.shift();
+}
 
 function set(id, text) {
   const el = $(id);
@@ -51,9 +67,11 @@ function renderState(s) {
   $('btn-quit').disabled = false;
 }
 
+let gpuName = ''; // arriva con i sensori
+
 function renderModel(m, st) {
   set('m-name', m.loaded ? m.name : 'nessun modello');
-  set('m-backend', [m.backend, m.ollama_version && 'Ollama ' + m.ollama_version].filter(Boolean).join(', '));
+  set('m-backend', [gpuName, m.backend, m.ollama_version && 'Ollama ' + m.ollama_version].filter(Boolean).join(', '));
   set('m-since', clock(st.since));
   set('m-count', fmt(st.count));
   set('m-decode-avg', unit(tps(st.decode_avg), ' t/s'));
@@ -80,22 +98,64 @@ function renderSpeed(h, st) {
 }
 
 function renderHardware(hw) {
-  const high = hw.shared_used_mb > 512;
+  const high = hw.shared_used_mb > SHARED_HIGH_MB;
   set('gpu-load', pct(hw.gpu_load_pct));
-  // Windows di norma non fornisce temperatura e consumo: si mostrano solo se ci sono.
-  set('gpu-extra', [
-    hw.gpu_temp_c >= 0 && fmt(hw.gpu_temp_c) + ' °C',
-    hw.power_w >= 0 && fmt(hw.power_w) + ' W',
-  ].filter(Boolean).join(', ') || 'ultimi 2 minuti');
   set('vram-used', gb(hw.vram_used_mb));
   set('vram-total', gb(hw.vram_total_mb));
+  set('vram-pct', hw.vram_used_mb < 0 ? 'n/d' : pct((hw.vram_used_mb / hw.vram_total_mb) * 100));
   set('vram-shared', (high ? '⚠ ' : '') + gb(hw.shared_used_mb));
   mark('vram-shared', high ? 'bad' : '');
   set('cpu', pct(hw.cpu_pct));
   set('ram-used', gb(hw.ram_used_mb));
-  set('ram-total', gb(hw.ram_total_mb));
-  if (hw.ram_used_mb >= 0) ramHistory.push(hw.ram_used_mb);
-  if (ramHistory.length > HISTORY_LEN) ramHistory.shift();
+  set('ram-total', 'di ' + gb(hw.ram_total_mb));
+  keep(ramHistory, hw.ram_used_mb);
+  meter('mt-gpu', hw.gpu_load_pct, 100);
+  meter('mt-vram', hw.vram_used_mb, hw.vram_total_mb, high ? 'bad' : '');
+  meter('mt-cpu', hw.cpu_pct, 100);
+  meter('mt-ram', hw.ram_used_mb, hw.ram_total_mb);
+}
+
+const celsius = (v) => unit(fmt(v), ' °C');
+const watt = (v) => unit(fmt(v), ' W');
+const spin = (v) => (v === 0 ? 'ferme' : fmt(v)); // sotto una certa temperatura le ventole si fermano
+
+// Evento "gpu": arriva solo con una scheda AMD. Senza, i riquadri dei sensori restano nascosti.
+function renderSensors(g) {
+  if (!gpuName) for (const el of document.querySelectorAll('.sensor')) el.hidden = false;
+  gpuName = g.name;
+  keep(tempHistory, g.temp_c);
+  keep(powerHistory, g.power_w);
+  keep(fanHistory, g.fan_rpm);
+
+  set('gpu-clock', unit(fmt(g.core_mhz), ' MHz'));
+  set('gpu-volt', unit(fmt(g.voltage_mv < 0 ? -1 : g.voltage_mv / 1000, 2), ' V'));
+  set('vram-load', pct(g.mem_load_pct));
+
+  const level = g.hotspot_c >= HOT_BAD_C ? 'bad' : g.hotspot_c >= HOT_WARN_C ? 'warn' : '';
+  set('temp', celsius(g.temp_c));
+  set('temp-hot', (level ? '⚠ ' : '') + celsius(g.hotspot_c));
+  mark('temp-hot', level);
+  set('temp-mem', celsius(g.mem_temp_c));
+  $('temp-mem').title = g.mem_temp_c < 0 ? 'Il driver di questa scheda non la fornisce.' : '';
+
+  const known = powerHistory.length > 0;
+  set('power', watt(g.power_w));
+  set('power-avg', known ? watt(powerHistory.reduce((a, b) => a + b) / powerHistory.length) : 'n/d');
+  set('power-max', known ? watt(Math.max(...powerHistory)) : 'n/d');
+
+  set('fan', spin(g.fan_rpm));
+  $('fan-unit').hidden = g.fan_rpm <= 0;
+  set('fan-pct', pct(g.fan_pct));
+  set('fan-max', fanHistory.length ? spin(Math.max(...fanHistory)) : 'n/d');
+
+  // Fondo scala fisso, che cresce solo se i valori lo superano.
+  const maxPower = Math.max(200, ...powerHistory);
+  meter('mt-temp', g.temp_c, 110, level);
+  meter('mt-power', g.power_w, maxPower);
+  meter('mt-fan', g.fan_pct, 100);
+  drawSpark('spark-temp', tempHistory, { top: 110, live: true, format: celsius });
+  drawSpark('spark-power', powerHistory, { top: maxPower, live: true, format: watt });
+  drawSpark('spark-fan', fanHistory, { top: Math.max(3000, ...fanHistory), live: true, format: spin });
 }
 
 function render(s) {
@@ -151,5 +211,6 @@ function renderUpdate(u) {
 const source = new EventSource('/events');
 source.onopen = () => { offlineWhy = 'offline'; };
 source.addEventListener('update', (e) => renderUpdate(JSON.parse(e.data)));
+source.addEventListener('gpu', (e) => renderSensors(JSON.parse(e.data)));
 source.onmessage = (e) => render(JSON.parse(e.data));
 source.onerror = () => showOffline();

@@ -6,14 +6,19 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
-// hwSampler legge i contatori di Windows (PDH). Va usato da una sola goroutine.
+// hwSampler legge i contatori di Windows (PDH) e i sensori AMD (ADL).
+// Va usato da una sola goroutine, tranne Sensors.
 type hwSampler struct {
 	q                              pdhQuery
 	gpuEng, dedicated, shared, cpu pdhCounter // 0 = contatore non disponibile
 	buf                            []byte     // riusato tra le chiamate
+
+	adl     *adlGPU // nil = sensori non disponibili
+	sensors atomic.Pointer[GPUSensors]
 }
 
 func newHWSampler() (*hwSampler, error) {
@@ -35,6 +40,11 @@ func newHWSampler() (*hwSampler, error) {
 			log.Printf("pdh: %s: %v", c.path, err)
 		}
 	}
+	if h.adl, err = newADL(); err != nil {
+		log.Printf("sensori della scheda video non disponibili: %v", err)
+	} else {
+		h.sensors.Store(h.adl.Read())
+	}
 	// Prima raccolta: i contatori di tipo "rate" ne richiedono due.
 	if err := pdhCollect(q); err != nil {
 		log.Printf("pdh: prima raccolta: %v", err)
@@ -54,11 +64,21 @@ func (h *hwSampler) read(c pdhCounter) map[string]float64 {
 	return vals
 }
 
+// Sensors restituisce l'ultima lettura dei sensori, nil se non disponibili.
+func (h *hwSampler) Sensors() *GPUSensors { return h.sensors.Load() }
+
 // Sample restituisce un campione; -1 nei campi non disponibili.
 func (h *hwSampler) Sample() HWSample {
 	s := HWSample{GPULoadPct: -1, VRAMUsedMB: -1, VRAMTotalMB: VRAMTotalMB, SharedUsedMB: -1,
 		GPUTempC: -1, PowerW: -1, CPUPct: -1}
 	s.RAMUsedMB, s.RAMTotalMB = ramMB()
+	if h.adl != nil {
+		g := h.adl.Read()
+		h.sensors.Store(g)
+		if g != nil {
+			s.GPUTempC, s.PowerW = float64(g.TempC), float64(g.PowerW)
+		}
+	}
 	if pdhCollect(h.q) != nil {
 		return s
 	}
@@ -109,6 +129,9 @@ func runHWTest() error {
 		s := h.Sample()
 		fmt.Printf("GPU %5.1f%%  VRAM %6.0f/%.0f MB  condivisa %5.0f MB  CPU %5.1f%%  RAM %6.0f/%.0f MB\n",
 			s.GPULoadPct, s.VRAMUsedMB, s.VRAMTotalMB, s.SharedUsedMB, s.CPUPct, s.RAMUsedMB, s.RAMTotalMB)
+		if g := h.Sensors(); g != nil {
+			fmt.Printf("    %+v\n", *g)
+		}
 	}
 	return nil
 }

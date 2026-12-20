@@ -1,6 +1,6 @@
 'use strict';
 
-// Usa $, set, fmt, tps e clock di app.js, ma solo dentro le funzioni (app.js è caricato dopo).
+// Usa $, set, mark, fmt, tps e clock di app.js, ma solo dentro le funzioni (app.js è caricato dopo).
 
 const SLOW_MS = 120000;
 const HISTORY_LEN = 120; // come HistoryLen in types.go: un campione al secondo, 2 minuti
@@ -27,9 +27,17 @@ function drawSpark(id, values, { top, live = false, format = String } = {}) {
   const points = values.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   if (!svg.firstElementChild) {
     for (const tag of ['polygon', 'polyline']) svg.append(document.createElementNS('http://www.w3.org/2000/svg', tag));
+    svg.firstElementChild.setAttribute('fill', 'url(#fade)');
   }
   svg.firstElementChild.setAttribute('points', `${x(0)},40 ${points} 100,40`);
   svg.lastElementChild.setAttribute('points', points);
+}
+
+// Accende le celle dell'indicatore fino a v su max. level: '' | 'warn' | 'bad'
+function meter(id, v, max, level = '') {
+  const share = max > 0 ? Math.min(1, Math.max(0, v / max)) : 0;
+  $(id).style.setProperty('--v', share.toFixed(3));
+  mark(id, level);
 }
 
 function sparkTip(e, { values, format, live }) {
@@ -137,7 +145,8 @@ function drawTable(requests) {
       fmt(r.total_ms / 1000, 1) + ' s',
     ];
     for (const text of cells) row.insertCell().textContent = text;
-    if (bad || slow) {
+    if (!bad && !slow) row.cells[1].className = 'ok';
+    else {
       for (const i of [1, 8]) row.cells[i].className = bad ? 'bad' : 'warn';
     }
     if (bad && r.error) wide(r.error, 'reason');
@@ -191,17 +200,3 @@ twoClicks(document.getElementById('btn-quit'), confirmStop('Conferma: spegni'),
   async () => { if (await command('/quit', 'Monitor non spento')) showOffline('stopped'); });
 twoClicks(document.getElementById('btn-update'), confirmStop('Conferma: aggiorna e riavvia'),
   async () => { if (await command('/update', 'Aggiornamento non riuscito')) showOffline('updating'); });
-
-const themeButton = document.getElementById('btn-theme');
-
-function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  themeButton.textContent = theme === 'light' ? 'Tema scuro' : 'Tema chiaro';
-  try { localStorage.setItem('theme', theme); } catch { /* solo per questa visita */ }
-}
-
-let savedTheme = 'dark';
-try { savedTheme = localStorage.getItem('theme') || 'dark'; } catch { /* resta il tema scuro */ }
-setTheme(savedTheme);
-themeButton.addEventListener('click', () =>
-  setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));

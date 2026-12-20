@@ -8,7 +8,11 @@ Un solo eseguibile Go, senza dipendenze esterne, raggiungibile solo da questo PC
 - Dashboard: http://127.0.0.1:8090
 
 Nella dashboard compaiono solo le richieste che passano dal proxy (`/v1/messages`, `/api/chat`,
-`/api/generate`). Temperatura, consumo e PCIe della GPU non compaiono: Windows non li fornisce.
+`/api/generate`).
+
+Temperature, consumo, ventole, frequenza e tensione della GPU arrivano dalla libreria del driver AMD
+(`atiadlxx.dll`, sola lettura). Il consumo è quello del chip, non dell'intera scheda. La RX 6700 non fornisce la
+temperatura della memoria ("n/d"). Senza driver AMD questi riquadri non compaiono.
 
 ## Build e avvio
 ```powershell
@@ -36,8 +40,8 @@ Per disattivarli avvia l'exe con `-no-update` (nel collegamento: `$s.Arguments =
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
 Prima aggiorna `version` in `main.go`: se non coincide con il tag, la release si ferma.
 ```powershell
-git tag v1.2.0
-git push origin v1.2.0
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
 ## Avvio automatico all'accesso
@@ -65,5 +69,6 @@ Con 11435 impostato e il monitor spento, Claude Code non raggiunge Ollama.
 |---|---|---|
 | Dashboard chiusa | 17–21 MB | 0,004 s |
 | Dashboard aperta | 21,5 MB (24,7 MB dopo un controllo aggiornamenti, v1.2.0) | 0,11 s |
+| Aperta con i sensori della GPU (20/12/2026) | 24,1–24,4 MB | 0,15–0,21 s |
 
 La CPU è ricavata dai cicli del processo. Con la dashboard chiusa non viene campionato nulla.
