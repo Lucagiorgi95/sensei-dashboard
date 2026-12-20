@@ -26,6 +26,9 @@ proxy, interrompe le risposte in corso e lascia acceso Ollama. La prima riga ser
 Se non parte, controlla che le due porte siano
 libere. Per vedere i messaggi d'errore: `go run .`
 
+L'icona dell'exe è `icon.ico`; `go build` la prende da `icon_windows_amd64.syso`. Se la cambi, rigenera il secondo:
+`go run github.com/akavel/rsrc@v0.10.2 -ico icon.ico -arch amd64 -o icon_windows_amd64.syso`
+
 Test: `go test .` · Prova dei contatori hardware: `go run . -hwtest`
 
 ## Aggiornamenti automatici
@@ -41,8 +44,8 @@ Per disattivarli avvia l'exe con `-no-update` (nel collegamento: `$s.Arguments =
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
 Prima aggiorna `version` in `main.go`: se non coincide con il tag, la release si ferma.
 ```powershell
-git tag v1.4.0
-git push origin v1.4.0
+git tag v1.4.1
+git push origin v1.4.1
 ```
 
 ## Avvio automatico all'accesso

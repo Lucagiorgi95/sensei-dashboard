@@ -84,6 +84,8 @@
   tema chiaro predefinito.
 - **Versione 1.4.0 (20/12)**: all'avvio si apre la dashboard nel browser predefinito (`browser.go`); se il programma è già
   in esecuzione, riavviarlo apre solo la pagina. Dopo un aggiornamento non si apre una seconda scheda.
+- **Versione 1.4.1 (20/12)**: icona dell'exe con il sigillo della testata (`icon.ico`, `icon_windows_amd64.syso`).
+  Sotto i 48 px c'è solo 先, come nella scheda del browser: con due caratteri non si leggerebbe.
 - Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato
