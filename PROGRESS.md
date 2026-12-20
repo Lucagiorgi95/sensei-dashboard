@@ -80,6 +80,8 @@
   attività secondo lo stato, CPU e RAM accanto alla tabella. `theme.js`: interruttore 3D con luna e sole a particelle,
   disegnato solo durante il passaggio (0,85 s); rispetta "riduci animazioni". Provata in Edge headless con dati finti:
   scrittura, errore, avvisi, senza modello, offline; due temi, 480-1440 px.
+- **Versione 1.3.1 (20/12)**: il pulsante "Scarica modello" ora si chiama "Libera VRAM" (sembrava un download);
+  tema chiaro predefinito.
 - Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato

@@ -40,8 +40,8 @@ Per disattivarli avvia l'exe con `-no-update` (nel collegamento: `$s.Arguments =
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
 Prima aggiorna `version` in `main.go`: se non coincide con il tag, la release si ferma.
 ```powershell
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.3.1
+git push origin v1.3.1
 ```
 
 ## Avvio automatico all'accesso

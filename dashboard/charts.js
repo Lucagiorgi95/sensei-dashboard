@@ -190,8 +190,8 @@ async function command(path, failed) {
   return false;
 }
 
-twoClicks(document.getElementById('btn-unload'), () => 'Conferma: scarica',
-  () => command('/unload', 'Modello non scaricato'));
+twoClicks(document.getElementById('btn-unload'), () => 'Conferma: libera',
+  () => command('/unload', 'VRAM non liberata'));
 
 const BUSY = ['reading', 'generating', 'queued'];
 const confirmStop = (text) => () =>

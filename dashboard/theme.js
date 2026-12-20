@@ -110,15 +110,17 @@ function setTheme(theme, animate = false) {
   document.documentElement.dataset.theme = theme;
   toggle.setAttribute('aria-checked', String(!light));
   toggle.title = light ? 'Passa al tema scuro' : 'Passa al tema chiaro';
-  try { localStorage.setItem('theme', theme); } catch { /* solo per questa visita */ }
   if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) return moveToggle(light ? 1 : 0);
   cancelAnimationFrame(frame);
   position = light ? 1 : 0;
   drawToggle(position);
 }
 
-let savedTheme = 'dark';
-try { savedTheme = localStorage.getItem('theme') || 'dark'; } catch { /* resta il tema scuro */ }
-setTheme(savedTheme);
-toggle.addEventListener('click', () =>
-  setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true));
+// Il tema iniziale lo decide index.html: chiaro, o quello scelto l'ultima volta.
+setTheme(document.documentElement.dataset.theme);
+toggle.addEventListener('click', () => {
+  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  setTheme(theme, true);
+  // Si salva solo una scelta vera. La chiave è nuova: "theme" conteneva "dark" anche senza aver mai scelto.
+  try { localStorage.setItem('tema', theme); } catch { /* solo per questa visita */ }
+});
