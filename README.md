@@ -20,7 +20,8 @@ Stop-Process -Name sensei-dashboard -ErrorAction SilentlyContinue   # Windows bl
 go build -ldflags="-s -w -H=windowsgui" -o sensei-dashboard.exe .
 .\sensei-dashboard.exe
 ```
-Parte senza finestra. Per spegnerlo usa il pulsante "Spegni" della dashboard (due clic): ferma monitor e
+Parte senza finestra e apre la dashboard nel browser predefinito. Se è già in esecuzione, riavviarlo apre solo
+la pagina. Per spegnerlo usa il pulsante "Spegni" della dashboard (due clic): ferma monitor e
 proxy, interrompe le risposte in corso e lascia acceso Ollama. La prima riga serve solo prima di ricompilare.
 Se non parte, controlla che le due porte siano
 libere. Per vedere i messaggi d'errore: `go run .`
@@ -40,8 +41,8 @@ Per disattivarli avvia l'exe con `-no-update` (nel collegamento: `$s.Arguments =
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
 Prima aggiorna `version` in `main.go`: se non coincide con il tag, la release si ferma.
 ```powershell
-git tag v1.3.1
-git push origin v1.3.1
+git tag v1.4.0
+git push origin v1.4.0
 ```
 
 ## Avvio automatico all'accesso

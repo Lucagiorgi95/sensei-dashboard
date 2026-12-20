@@ -82,6 +82,8 @@
   scrittura, errore, avvisi, senza modello, offline; due temi, 480-1440 px.
 - **Versione 1.3.1 (20/12)**: il pulsante "Scarica modello" ora si chiama "Libera VRAM" (sembrava un download);
   tema chiaro predefinito.
+- **Versione 1.4.0 (20/12)**: all'avvio si apre la dashboard nel browser predefinito (`browser.go`); se il programma è già
+  in esecuzione, riavviarlo apre solo la pagina. Dopo un aggiornamento non si apre una seconda scheda.
 - Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato

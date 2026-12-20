@@ -19,7 +19,7 @@ import (
 
 // version deve coincidere con il tag della release (il workflow lo controlla): serve
 // all'aggiornamento automatico. È var solo per poterla cambiare nelle prove con -ldflags.
-var version = "1.3.1"
+var version = "1.4.0"
 
 //go:embed dashboard
 var embedFS embed.FS
@@ -59,8 +59,13 @@ func main() {
 	dashMux.Handle("/", http.FileServer(http.FS(pages)))
 	srv.routes(dashMux)
 
+	pageURL := "http://" + DashboardAddr + "/"
 	dashboardListener, err := net.Listen("tcp", DashboardAddr)
 	if err != nil {
+		if isDashboard(pageURL) { // già avviato: basta mostrare la pagina
+			openBrowser(pageURL)
+			return
+		}
 		log.Fatalf("dashboard listener: %v", err)
 	}
 	proxyListener, err := net.Listen("tcp", ProxyAddr)
@@ -91,6 +96,9 @@ func main() {
 		}
 	}()
 	log.Printf("Dashboard su http://%s, proxy su http://%s", DashboardAddr, ProxyAddr)
+	if !*updated { // dopo un aggiornamento la pagina già aperta si ricollega da sola
+		openBrowser(pageURL)
+	}
 
 	// Pulsante "Spegni" o aggiornamento: il tempo di rispondere alla pagina, poi il processo finisce.
 	// Le risposte ancora in corso nel proxy vengono interrotte.
@@ -102,7 +110,7 @@ func main() {
 	}
 	if srv.restart.Load() {
 		proxy.Close() // libera la porta per la nuova versione
-		if err := srv.upd.Restart("http://" + DashboardAddr + "/"); err != nil {
+		if err := srv.upd.Restart(pageURL); err != nil {
 			log.Printf("aggiornamento: %v", err)
 		}
 	}
