@@ -415,6 +415,10 @@ select, textarea { padding: 8px 12px; border: 1px solid var(--muted); border-rad
 .o-meta { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; font-size: 14px; }
 #view-orch pre { max-height: 280px; margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--wash); white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Segnaposto (<GCS_BUCKET>): il valore vero è coperto, come un omissis. Uguale in prompt, output, approvazioni e chat. */
+mark.real {
+  cursor: help;
+}
+
 mark {
   padding: 0 4px;
   border-radius: 4px;

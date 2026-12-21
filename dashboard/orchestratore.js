@@ -189,6 +189,7 @@ function renderHealth(h, up) {
 /* ---- Eventi e lettura dello stato ---- */
 
 let run = null;
+let tabella = {}; // segnaposto -> valore vero del run mostrato; solo in memoria, dall'orchestratore su questo PC
 let picked = null; // passo scelto con un clic: resta finché non cambia il run
 let loading = false;
 let stale = false;
@@ -199,7 +200,7 @@ function onEvent(msg) {
   if (ev.type === 'step.output') return appendOutput(ev);
   grow($('o-events'), () => {
     const step = run?.passi.find((p) => p.id === ev.step_id);
-    $('o-events').append(make('li', '', [clock(ev.ts), EVENTS[ev.type] ?? ev.type, step?.titolo ?? ev.run_id].filter(Boolean).join(' · ')));
+    $('o-events').append(make('li', '', [clock(ev.ts), EVENTS[ev.type] ?? ev.type, vero(step?.titolo) || ev.run_id].filter(Boolean).join(' · ')));
   });
   if (ev.type === 'session.health') return loadHealth().catch(showError);
   if (ev.type === 'approval.requested' && ev.run_id !== run?.id) announce('Un altro run aspetta la tua approvazione.');
@@ -224,6 +225,7 @@ async function refresh() {
       const id = prefs.run === 'live' ? shown[0]?.id : prefs.run;
       const next = id ? await api(`/api/runs/${encodeURIComponent(id)}`) : null;
       if (next?.id !== run?.id) picked = null;
+      tabella = next ? await valori(next.id) : {};
       run = next;
       renderRun();
     } while (stale);
@@ -234,6 +236,19 @@ async function refresh() {
     loading = false;
   }
 }
+
+// Valori veri dietro i segnaposto di un run o di una risposta. Senza (run di prima del riavvio) restano i segnaposto.
+async function valori(id) {
+  try {
+    const resp = await fetch(`/api/valori/${encodeURIComponent(id)}`, { cache: 'no-store' });
+    return resp.ok ? (await resp.json()).valori ?? {} : {};
+  } catch {
+    return {};
+  }
+}
+
+const SEGNAPOSTO = /<[A-Z][A-Z0-9_]*>/g;
+const vero = (text, t = tabella) => (text ?? '').replace(SEGNAPOSTO, (p) => t[p] ?? p);
 
 function renderStats(s) {
   for (const name of Object.keys(EXECUTORS)) set(`o-n-${name}`, fmt(s.passi_per_executor?.[name] ?? 0));
@@ -281,7 +296,7 @@ function renderRun() {
   set('o-empty', run ? 'Il piano non è ancora pronto.' : 'Nessun run. Scrivi una richiesta nella chat qui sotto.');
   set('o-run-state', run ? RUN_STATE[run.stato] ?? run.stato : '');
   $('o-run-state').dataset.state = { planning: 'running', running: 'running', waiting_approval: 'waiting', done: 'done', failed: 'failed' }[run?.stato] ?? '';
-  fill($('o-request'), run?.richiesta_redatta ?? '');
+  fill($('o-request'), run?.richiesta_redatta ?? '', tabella);
   $('o-cancel').hidden = !run || !OPEN.includes(run.stato);
   drawGraph(run?.passi ?? []);
   renderStep();
@@ -289,7 +304,7 @@ function renderRun() {
   const approval = run?.approvazioni?.[0];
   if (approval && approval.id !== announced) {
     announced = approval.id;
-    announce(`Serve la tua approvazione: ${run.passi.find((p) => p.id === approval.step_id)?.titolo ?? ''}`);
+    announce(`Serve la tua approvazione: ${vero(run.passi.find((p) => p.id === approval.step_id)?.titolo)}`);
   }
 }
 
@@ -317,7 +332,7 @@ const svg = (tag, attrs) => {
 };
 
 function drawGraph(steps) {
-  const key = JSON.stringify(steps.map((s) => [s.id, s.titolo, s.executor, s.depends_on]));
+  const key = JSON.stringify(steps.map((s) => [s.id, vero(s.titolo), s.executor, s.depends_on]));
   if (key !== graphKey) {
     graphKey = key;
     buildGraph(steps);
@@ -368,13 +383,17 @@ function buildGraph(steps) {
   let width = right + NODE.pad;
   const height = top + rows * (NODE.h + NODE.dy) - NODE.dy + NODE.pad;
 
+  // Una freccia già implicita in un percorso più lungo non si disegna (riduzione transitiva).
+  const deps = new Map(steps.map((s) => [s.id, s.depends_on ?? []]));
+  const reaches = (from, to, seen = new Set()) =>
+    (deps.get(from) ?? []).some((d) => d === to || (!seen.has(d) && seen.add(d) && reaches(d, to, seen)));
   const lines = [];
   const boxes = [];
   for (const s of steps) {
     const to = place.get(s.id);
     for (const d of s.depends_on ?? []) {
       const from = place.get(d);
-      if (!from) continue;
+      if (!from || (s.depends_on ?? []).some((e) => e !== d && reaches(e, d))) continue;
       const [x1, y1, x2, y2] = [from.x + w / 2, from.y + NODE.h, to.x + w / 2, to.y];
       // Se in mezzo c'è un altro passo nella stessa colonna, la freccia gli passa di lato.
       const blocked = [...place.values()].some((p) => p.x === from.x && p.row > from.row && p.row < to.row);
@@ -390,8 +409,8 @@ function buildGraph(steps) {
     badge.dataset.executor = s.executor;
     badge.dataset.letter = letter;
     const state = make('span', 'state');
-    button.append(badge, make('span', 'title', s.titolo), state);
-    button.title = s.titolo;
+    button.append(badge, make('span', 'title', vero(s.titolo)), state);
+    button.title = vero(s.titolo);
     button.addEventListener('click', () => {
       picked = s.id;
       drawGraph(run.passi);
@@ -437,10 +456,20 @@ function currentStep() {
     ?? steps[0];
 }
 
-// Testo con i segnaposto (<GCS_BUCKET>) in evidenza. Se non è cambiato non lo tocca, così resta la selezione.
-function fill(el, text) {
-  if (el.textContent === text) return;
-  el.replaceChildren(...text.split(/(<[A-Z][A-Z0-9_]*>)/).map((part, i) => (i % 2 ? make('mark', '', part) : part)));
+// Testo con i valori riservati in evidenza: il valore vero se l'orchestratore lo ha in memoria, se no il segnaposto
+// (<GCS_BUCKET>). Se non è cambiato non lo tocca, così resta la selezione.
+const filled = new WeakMap();
+function fill(el, text, t = {}) {
+  const key = `${text}\u0000${Object.keys(t).length}`;
+  if (filled.get(el) === key && el.textContent) return;
+  filled.set(el, key);
+  el.replaceChildren(...text.split(/(<[A-Z][A-Z0-9_]*>)/).map((part, i) => {
+    if (!(i % 2)) return part;
+    if (!(part in t)) return make('mark', '', part);
+    const mark = make('mark', 'real', t[part]);
+    mark.title = `Valore riservato, visibile solo su questo PC. Fuori dal PC è ${part}`;
+    return mark;
+  }));
 }
 
 function renderStep() {
@@ -448,7 +477,7 @@ function renderStep() {
   $('o-step').hidden = !s;
   $('o-step-empty').hidden = Boolean(s);
   if (!s) return;
-  set('o-step-title', s.titolo);
+  set('o-step-title', vero(s.titolo));
   const [letter, name] = EXECUTORS[s.executor] ?? ['?', s.executor];
   $('o-step-badge').dataset.executor = s.executor;
   $('o-step-badge').dataset.letter = letter;
@@ -462,9 +491,13 @@ function renderStep() {
   const sent = s.prompt_inviato != null && !['pending', 'waiting'].includes(s.stato);
   $('o-cloud').hidden = s.executor !== 'cloud';
   $('o-cloud').classList.toggle('sent', sent);
-  set('o-cloud', sent ? 'Questo è esattamente ciò che è stato inviato al cloud' : 'Non ancora inviato al cloud');
-  fill($('o-prompt'), s.prompt_inviato || '–');
-  fill($('o-output'), s.output_filtrato || '–');
+  // I valori veri sono solo in questa pagina: al cloud è arrivato il segnaposto, e va detto.
+  const covered = (s.prompt_inviato?.match(SEGNAPOSTO) ?? []).some((p) => p in tabella);
+  set('o-cloud', !sent ? 'Non ancora inviato al cloud'
+    : covered ? 'Inviato al cloud. I valori evidenziati sono arrivati come segnaposto: passa il mouse per vederli'
+      : 'Questo è esattamente ciò che è stato inviato al cloud');
+  fill($('o-prompt'), s.prompt_inviato || '–', tabella);
+  fill($('o-output'), s.output_filtrato || '–', tabella);
   renderFilter(s.filtro ?? {}, run.filtro ?? {});
   renderApproval(run.approvazioni?.find((a) => a.step_id === s.id));
 }
@@ -516,7 +549,7 @@ function renderApproval(a) {
   const buttons = make('div', 'o-buttons');
   buttons.append(approve, reject);
   box.append(make('h3', '', 'Serve la tua approvazione'), make('p', 'muted', a.motivo ?? ''), content, buttons);
-  fill(content, a.contenuto ?? '');
+  fill(content, a.contenuto ?? '', tabella);
 
   const decide = async (decision) => {
     approve.disabled = reject.disabled = true;
@@ -592,6 +625,7 @@ function chatEvent(d) {
     openReplies.delete(d.message_id);
     li.classList.remove('cut');
     announce(`Orchestratore: ${li.lastElementChild.textContent}`);
+    if (/<[A-Z][A-Z0-9_]*>/.test(d.testo ?? "")) valori(d.message_id).then((t) => fill(li.lastElementChild, d.testo, t));
   }
 }
 

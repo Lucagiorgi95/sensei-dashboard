@@ -109,6 +109,11 @@
   neutri (lo stato è nell'icona); "Spegni" accanto allo stato dell'orchestratore; zeri del filtro smorzati. Provata in Chrome
   headless con il mock: chiaro, scuro, 900 px.
   Riga di attesa sotto la chat ("Capisco la richiesta… 2 s"): la fase arriva dal campo facoltativo `attesa` di `chat.message`.
+- **Versione 1.5.4 (21/12)**: il tab mostra i valori veri al posto dei segnaposto, presi da `GET /api/valori/<id>`
+  dell'orchestratore (solo stessa origine, tabella solo in memoria; senza, restano i segnaposto). Sotto il prompt una nota dice
+  che al cloud sono arrivati i segnaposto, visibili passando il mouse sul valore. Il grafo non disegna le frecce già implicite
+  in un percorso più lungo (con il passo "Verifica i file scritti" il piano resta una catena). Provato in Chrome headless con
+  l'orchestratore in modalità finta.
 - Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato
