@@ -118,7 +118,7 @@ async function connect() {
   stream.onopen = () => {
     attempt = 0;
     $('o-offline').hidden = true;
-    $('o-body').hidden = $('o-stats').hidden = false;
+    $('o-body').hidden = $('o-stats').hidden = $('o-stop').hidden = false;
     refresh();
   };
   stream.onerror = () => retry();
@@ -136,7 +136,7 @@ function retry(err) {
   $('o-start').hidden = monitorDown;
   set('o-retry', `Riprovo da solo tra ${seconds} secondi.`);
   $('o-offline').hidden = false;
-  $('o-body').hidden = $('o-stats').hidden = true;
+  $('o-body').hidden = $('o-stats').hidden = $('o-stop').hidden = true;
   renderHealth({}, false);
   timer = setTimeout(connect, seconds * 1000);
 }
@@ -157,6 +157,18 @@ $('o-start').addEventListener('click', async () => {
   }
   button.disabled = false;
   button.textContent = 'Accendi orchestratore';
+});
+
+const busy = () => run && ['planning', 'running', 'waiting_approval'].includes(run.stato);
+twoClicks($('o-stop'), () => (busy() ? 'Conferma: interrompe il run' : 'Conferma: spegni'), async () => {
+  set('o-notice', '');
+  try {
+    const resp = await fetch('/orchestratore/spegni', { method: 'POST' });
+    if (!resp.ok) throw new Error((await resp.text()).trim());
+    retry();
+  } catch (err) {
+    set('o-notice', `Orchestratore non spento: ${err.message}`);
+  }
 });
 
 async function loadHealth() {

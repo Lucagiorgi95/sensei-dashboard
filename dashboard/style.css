@@ -330,6 +330,7 @@ td.ok { color: var(--muted); }
 #o-body { display: grid; gap: 16px; }
 .o-bar { flex-flow: row wrap; justify-content: space-between; gap: 8px 32px; padding: 12px 20px; }
 .o-bar ul, .o-bar dl { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; }
+#o-stop { margin-left: auto; }
 .o-bar li { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .o-bar li b, .o-bar dd { color: var(--text); font-weight: 600; }
 .o-bar dl div { display: flex; gap: 6px; }

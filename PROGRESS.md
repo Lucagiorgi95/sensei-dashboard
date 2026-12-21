@@ -98,6 +98,9 @@
   Provato in Chrome headless con l'orchestratore vero: accensione in ~4 s, run fino all'approvazione, "Spegni" chiude entrambi.
 - **Versione 1.5.1 (21/12)**: l'orchestratore si cerca in `Desktop\Progetti\ACN\orchestratore` della cartella utente.
   Prima era `..\ACN` rispetto all'exe, che non funzionava con l'exe sul Desktop.
+- **Versione 1.5.2 (21/12)**: pulsante "Spegni orchestratore" nel tab (solo per quello acceso da Sensei). L'orchestratore
+  acceso dal pulsante riceve `ORCHESTRATORE_OLLAMA_URL=http://127.0.0.1:11435`: piano e sessione locale passano dal proxy e
+  compaiono nel Monitor. Provato con l'orchestratore vero: 1 richiesta `/api/chat` e 3 `/v1/messages` misurate.
 - Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato

@@ -83,6 +83,18 @@ func (p *orchestratoreProc) handle(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (p *orchestratoreProc) handleStop(w http.ResponseWriter, r *http.Request) {
+	if !fromDashboard(w, r) {
+		return
+	}
+	if !p.running() && p.answers() {
+		http.Error(w, "è stato acceso fuori da Sensei: chiudilo da dove l'hai avviato", http.StatusConflict)
+		return
+	}
+	p.stop()
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // start torna quando l'orchestratore risponde. Se è già acceso non fa nulla.
 func (p *orchestratoreProc) start() error {
 	p.mu.Lock()
@@ -97,7 +109,8 @@ func (p *orchestratoreProc) start() error {
 	out := &tail{}
 	cmd := exec.Command(p.args[0], p.args[1:]...)
 	cmd.Dir, cmd.Stdout, cmd.Stderr = p.dir, out, out
-	cmd.Env = append(os.Environ(), "PYTHONIOENCODING=utf-8")
+	// Le richieste a Qwen passano dal proxy: così il Monitor le misura.
+	cmd.Env = append(os.Environ(), "PYTHONIOENCODING=utf-8", "ORCHESTRATORE_OLLAMA_URL=http://"+ProxyAddr)
 	const createNoWindow = 0x08000000 // vale anche per i processi che l'orchestratore avvia
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: createNoWindow}
 	cmd.WaitDelay = 2 * time.Second

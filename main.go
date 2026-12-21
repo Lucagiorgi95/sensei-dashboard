@@ -20,7 +20,7 @@ import (
 
 // version deve coincidere con il tag della release (il workflow lo controlla): serve
 // all'aggiornamento automatico. È var solo per poterla cambiare nelle prove con -ldflags.
-var version = "1.5.1"
+var version = "1.5.2"
 
 //go:embed dashboard
 var embedFS embed.FS
@@ -69,6 +69,7 @@ func main() {
 	dashMux.Handle("/api/", orchestratore)
 	srv.orch = newOrchestratoreProc(target)
 	dashMux.HandleFunc("POST /orchestratore/avvia", srv.orch.handle)
+	dashMux.HandleFunc("POST /orchestratore/spegni", srv.orch.handleStop)
 
 	pageURL := "http://" + DashboardAddr + "/"
 	dashboardListener, err := net.Listen("tcp", DashboardAddr)

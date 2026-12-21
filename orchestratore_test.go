@@ -147,8 +147,28 @@ func TestAccendi(t *testing.T) {
 	if w := post("127.0.0.1:8090", page); w.Code != 204 || p.cmd != first {
 		t.Errorf("secondo clic: %d, nuovo processo %v", w.Code, p.cmd != first)
 	}
-	p.stop()
-	if p.running() || p.answers() {
-		t.Error("ancora acceso dopo stop")
+	stop := func(origin string) int {
+		r := httptest.NewRequest("POST", "http://127.0.0.1:8090/orchestratore/spegni", nil)
+		r.Header.Set("Origin", origin)
+		w := httptest.NewRecorder()
+		p.handleStop(w, r)
+		return w.Code
+	}
+	if code := stop("http://evil.example"); code != 403 || !p.running() {
+		t.Errorf("spegni da un altro sito: %d", code)
+	}
+	if code := stop(page); code != 204 || p.running() || p.answers() {
+		t.Errorf("spegni: %d, ancora acceso %v", code, p.answers())
+	}
+	if code := stop(page); code != 204 {
+		t.Errorf("spegni già spento: %d", code)
+	}
+
+	// Acceso fuori da Sensei: non è suo, non lo chiude.
+	other := httptest.NewServer(http.NotFoundHandler())
+	defer other.Close()
+	p.addr = other.Listener.Addr().String()
+	if code := stop(page); code != 409 {
+		t.Errorf("spegni di uno acceso fuori: %d", code)
 	}
 }
