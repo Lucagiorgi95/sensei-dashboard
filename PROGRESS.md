@@ -88,6 +88,9 @@
   Sotto i 48 px c'è solo 先, come nella scheda del browser: con due caratteri non si leggerebbe.
 - **Versione 1.4.2 (20/12)**: l'exe si chiama `Sensei.exe`. La release allega anche `sensei-dashboard.exe` (stesso file),
   che è il nome cercato dalle versioni fino alla 1.4.1.
+- **Rifinitura grafica (21/12, non ancora in una versione)**: verde solo per velocità, token da leggere, celle e stato attivo;
+  andamenti in grigio; in tabella risaltano solo errori e richieste lente. Icone Lucide come maschere in `style.css`.
+  Provata in Edge headless con dati finti: 5 stati, due temi, 500-1440 px. Provata anche con l'exe vero e Ollama (in scrittura e pronto).
 - Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato

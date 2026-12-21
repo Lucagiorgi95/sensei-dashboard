@@ -27,7 +27,6 @@ function drawSpark(id, values, { top, live = false, format = String } = {}) {
   const points = values.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   if (!svg.firstElementChild) {
     for (const tag of ['polygon', 'polyline']) svg.append(document.createElementNS('http://www.w3.org/2000/svg', tag));
-    svg.firstElementChild.setAttribute('fill', 'url(#fade)');
   }
   svg.firstElementChild.setAttribute('points', `${x(0)},40 ${points} 100,40`);
   svg.lastElementChild.setAttribute('points', points);
@@ -75,7 +74,7 @@ function drawContext(requests, size) {
   const last = requests[0];
   const known = Boolean(last && contextSize > 0);
   const top = contextSize || Math.max(1, ...requests.map((r) => r.prompt_tokens));
-  set('ctx-pct', known ? fmt((last.prompt_tokens / contextSize) * 100) + '%' : '–');
+  setFigure('ctx-pct', known ? fmt((last.prompt_tokens / contextSize) * 100) + '%' : '–');
   set('ctx-detail', last ? fmt(last.prompt_tokens) + (known ? ` di ${fmt(contextSize)}` : '') + ' token' : '');
   set('ctx-half-label', `metà contesto, ${fmt(contextSize / 2)}`);
   set('ctx-range', !last ? '' : requests.length > 1 ? `dalle ${clock(requests.at(-1).time)} alle ${clock(last.time)}` : clock(last.time));
@@ -88,7 +87,7 @@ function drawContext(requests, size) {
     const fresh = r.prompt_tokens - reused;
     const col = document.createElement('div');
     col.className = 'col';
-    if (r.status >= 400) col.append(Object.assign(document.createElement('b'), { textContent: '✕' }));
+    if (r.status >= 400) col.append(document.createElement('b'));
     for (const [name, tokens] of [['fresh', fresh], ['reused', reused]]) {
       if (tokens <= 0) continue;
       const part = document.createElement('i');
@@ -135,7 +134,7 @@ function drawTable(requests) {
     row.title = [r.endpoint, r.model].filter(Boolean).join(', ');
     const cells = [
       clock(r.time),
-      bad ? `✕ errore ${r.status}` : slow ? '⚠ lenta' : 'ok',
+      bad ? `errore ${r.status}` : slow ? 'lenta' : 'ok',
       fmt(r.prompt_tokens),
       fmt(r.reused_tokens),
       fmt(r.output_tokens),
@@ -148,6 +147,7 @@ function drawTable(requests) {
     if (!bad && !slow) row.cells[1].className = 'ok';
     else {
       for (const i of [1, 8]) row.cells[i].className = bad ? 'bad' : 'warn';
+      row.cells[1].classList.add('flag');
     }
     if (bad && r.error) wide(r.error, 'reason');
   }

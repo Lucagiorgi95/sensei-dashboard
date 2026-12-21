@@ -44,7 +44,13 @@ function set(id, text) {
   if (el.textContent !== text) el.textContent = text;
 }
 
-// level: '' | 'warn' | 'bad'
+// Le cifre grandi senza dato diventano grigie: un trattino colorato sembrerebbe un errore.
+function setFigure(id, text) {
+  set(id, text);
+  $(id).classList.toggle('none', text === '–');
+}
+
+// level: '' | 'warn' | 'bad'. Il simbolo di avviso accanto al valore lo mette style.css.
 function mark(id, level) {
   $(id).classList.toggle('warn', level === 'warn');
   $(id).classList.toggle('bad', level === 'bad');
@@ -85,14 +91,14 @@ function renderModel(m, st) {
   const off = m.loaded && m.size_bytes > 0 ? (m.vram_bytes / m.size_bytes) * 100 : null;
   const slow = off !== null && off < 100;
   set('m-size', off === null ? '–' : gb(m.size_bytes / 2 ** 20));
-  set('offload', off === null ? '–' : (slow ? '⚠ ' : '') + pct(Math.floor(off)));
+  set('offload', off === null ? '–' : pct(Math.floor(off)));
   mark('offload', !slow ? '' : off < 80 ? 'bad' : 'warn');
 }
 
 function renderSpeed(h, st) {
   const minmax = (lo, hi) => (hi > 0 ? `min ${tps(lo)}, max ${tps(hi)}` : 'nessuna misura');
-  set('sp-decode', tps(h.decode_tps.at(-1)));
-  set('sp-prefill', tps(h.prefill_tps.at(-1)));
+  setFigure('sp-decode', tps(h.decode_tps.at(-1)));
+  setFigure('sp-prefill', tps(h.prefill_tps.at(-1)));
   set('sp-decode-minmax', minmax(st.decode_min, st.decode_max));
   set('sp-prefill-minmax', minmax(st.prefill_min, st.prefill_max));
 }
@@ -103,7 +109,7 @@ function renderHardware(hw) {
   set('vram-used', gb(hw.vram_used_mb));
   set('vram-total', gb(hw.vram_total_mb));
   set('vram-pct', hw.vram_used_mb < 0 ? 'n/d' : pct((hw.vram_used_mb / hw.vram_total_mb) * 100));
-  set('vram-shared', (high ? '⚠ ' : '') + gb(hw.shared_used_mb));
+  set('vram-shared', gb(hw.shared_used_mb));
   mark('vram-shared', high ? 'bad' : '');
   set('cpu', pct(hw.cpu_pct));
   set('ram-used', gb(hw.ram_used_mb));
@@ -133,7 +139,7 @@ function renderSensors(g) {
 
   const level = g.hotspot_c >= HOT_BAD_C ? 'bad' : g.hotspot_c >= HOT_WARN_C ? 'warn' : '';
   set('temp', celsius(g.temp_c));
-  set('temp-hot', (level ? '⚠ ' : '') + celsius(g.hotspot_c));
+  set('temp-hot', celsius(g.hotspot_c));
   mark('temp-hot', level);
   set('temp-mem', celsius(g.mem_temp_c));
   $('temp-mem').title = g.mem_temp_c < 0 ? 'Il driver di questa scheda non la fornisce.' : '';
@@ -199,9 +205,10 @@ function renderUpdate(u) {
   set('m-version', u.version);
   set('m-update', !u.enabled ? 'disattivati'
     : u.ready ? `pronta la ${u.ready}`
-    : u.error ? '⚠ controllo non riuscito'
+    : u.error ? 'controllo non riuscito'
     : u.checked ? `controllati alle ${clock(u.checked)}` : 'primo controllo in arrivo');
   $('m-update').title = u.error || '';
+  mark('m-update', u.enabled && !u.ready && u.error ? 'warn' : '');
   const button = $('btn-update');
   button.hidden = !u.ready;
   button.disabled = false;

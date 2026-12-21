@@ -18,15 +18,16 @@
       <span id="m-name" class="name">–</span>
       <span id="m-backend" class="muted">–</span>
     </div>
-    <span class="spacer"></span>
+    <div class="actions">
+      <button id="btn-update" type="button" class="btn update" hidden>Aggiorna</button>
+      <button id="btn-unload" type="button" class="btn" title="Toglie il modello dalla memoria della scheda video. Resta sul disco e si ricarica da solo alla prossima richiesta." disabled>Libera VRAM</button>
+      <button id="btn-theme" type="button" class="toggle" role="switch" aria-checked="false" aria-label="Tema scuro">
+        <span class="thumb"></span>
+        <canvas aria-hidden="true"></canvas>
+      </button>
+      <button id="btn-quit" type="button" class="btn quit" title="Spegne il monitor e il proxy 11435. Ollama resta acceso.">Spegni</button>
+    </div>
     <span id="notice" class="bad" role="status"></span>
-    <button id="btn-update" type="button" class="btn update" hidden>Aggiorna</button>
-    <button id="btn-unload" type="button" class="btn" title="Toglie il modello dalla memoria della scheda video. Resta sul disco e si ricarica da solo alla prossima richiesta." disabled>Libera VRAM</button>
-    <button id="btn-theme" type="button" class="toggle" role="switch" aria-checked="false" aria-label="Tema scuro">
-      <span class="thumb"></span>
-      <canvas aria-hidden="true"></canvas>
-    </button>
-    <button id="btn-quit" type="button" class="btn quit" title="Spegne il monitor e il proxy 11435. Ollama resta acceso.">Spegni</button>
   </header>
 
   <main>
@@ -38,12 +39,12 @@
         </div>
         <p id="state-detail" class="muted"></p>
 
-        <div class="hero"><span id="sp-decode">–</span> <small>token/s in scrittura</small></div>
+        <div class="hero"><span id="sp-decode" class="none">–</span> <small>token/s in scrittura</small></div>
         <div id="sp-decode-minmax" class="muted">–</div>
         <svg id="spark-decode" class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="axis"><span>richieste precedenti</span><span>ultima</span></div>
 
-        <div class="second"><span id="sp-prefill">–</span> <small>token/s in lettura del prompt</small></div>
+        <div class="second"><span id="sp-prefill" class="none">–</span> <small>token/s in lettura del prompt</small></div>
         <div id="sp-prefill-minmax" class="muted">–</div>
       </section>
 
@@ -53,17 +54,16 @@
           <ul class="legend">
             <li><i class="key reused"></i>già in cache</li>
             <li><i class="key fresh"></i>da leggere</li>
-            <li><i class="key limit"></i>metà contesto</li>
           </ul>
         </div>
-        <div class="figure"><span id="ctx-pct">–</span> <small id="ctx-detail"></small></div>
+        <div class="figure"><span id="ctx-pct" class="none">–</span> <small id="ctx-detail"></small></div>
         <div id="ctx-plot" class="plot">
           <div id="ctx-half" class="half" hidden><span id="ctx-half-label"></span></div>
           <div id="ctx-bars" class="bars"></div>
           <p id="ctx-empty" class="empty">Qui compare una colonna per ogni richiesta.</p>
         </div>
         <div class="axis end"><span id="ctx-range"></span></div>
-        <p id="ctx-warning" class="warn" hidden>⚠ L'ultimo prompt occupa più di metà del contesto: conviene fare /clear o /compact.</p>
+        <p id="ctx-warning" class="warn" hidden>L'ultimo prompt occupa più di metà del contesto: conviene fare /clear o /compact.</p>
       </section>
     </div>
 
@@ -153,8 +153,6 @@
         <section class="panel stats">
           <h2>Da quando il monitor è acceso</h2>
           <dl>
-            <dt>Versione</dt><dd id="m-version">–</dd>
-            <dt>Aggiornamenti</dt><dd id="m-update">–</dd>
             <dt>Avvio</dt><dd id="m-since">–</dd>
             <dt>Richieste</dt><dd id="m-count">–</dd>
             <dt>Scrittura media</dt><dd id="m-decode-avg">–</dd>
@@ -169,14 +167,16 @@
             <dt>Dimensione</dt><dd id="m-size">–</dd>
             <dt>Quota in VRAM</dt><dd id="offload">–</dd>
           </dl>
+          <h2>Programma</h2>
+          <dl>
+            <dt>Versione</dt><dd id="m-version">–</dd>
+            <dt>Aggiornamenti</dt><dd id="m-update">–</dd>
+          </dl>
         </section>
       </div>
     </div>
   </main>
 
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity=".32"/><stop offset="1" stop-opacity=".02"/></linearGradient>
-  </svg>
   <div id="tip" hidden></div>
   <script src="theme.js"></script>
   <script src="charts.js"></script>
