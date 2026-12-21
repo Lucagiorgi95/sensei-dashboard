@@ -57,12 +57,12 @@ type orchestratoreProc struct {
 	exited chan struct{} // chiuso quando cmd finisce
 }
 
-// newOrchestratoreProc cerca l'orchestratore in ../ACN/orchestratore rispetto all'exe.
-// Si cambia con la variabile d'ambiente ORCHESTRATORE_DIR.
+// newOrchestratoreProc cerca l'orchestratore in Desktop\Progetti\ACN\orchestratore nella cartella
+// dell'utente, ovunque sia l'exe. Si cambia con la variabile d'ambiente ORCHESTRATORE_DIR.
 func newOrchestratoreProc(target string) *orchestratoreProc {
 	dir := os.Getenv("ORCHESTRATORE_DIR")
-	if exe, err := os.Executable(); dir == "" && err == nil {
-		dir = filepath.Join(filepath.Dir(exe), "..", "ACN", "orchestratore")
+	if home, err := os.UserHomeDir(); dir == "" && err == nil {
+		dir = filepath.Join(home, "Desktop", "Progetti", "ACN", "orchestratore")
 	}
 	p := &orchestratoreProc{dir: dir, args: []string{filepath.Join(dir, ".venv", "Scripts", "python.exe"), "-m", "orchestratore", "serve"}}
 	if u, err := url.Parse(target); err == nil {

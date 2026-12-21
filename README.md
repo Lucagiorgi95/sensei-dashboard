@@ -16,8 +16,8 @@ temperatura della memoria ("n/d"). Senza driver AMD questi riquadri non compaion
 
 ## Tab Orchestratore
 Mostra piano, passi, ciò che è stato inviato al cloud, approvazioni e chat dell'orchestratore, che è un programma separato
-(porta 8765). Il pulsante "Accendi orchestratore" lo avvia senza finestra dalla cartella `../ACN/orchestratore` rispetto
-all'exe (si cambia con `ORCHESTRATORE_DIR`); "Spegni" chiude anche quello acceso così. La pagina parla solo con la dashboard, che inoltra `/api/` a
+(porta 8765). Il pulsante "Accendi orchestratore" lo avvia senza finestra da `Desktop\Progetti\ACN\orchestratore` nella cartella
+dell'utente, ovunque sia l'exe (si cambia con `ORCHESTRATORE_DIR`); "Spegni" chiude anche quello acceso così. La pagina parla solo con la dashboard, che inoltra `/api/` a
 `ORCHESTRATORE_URL` (predefinito `http://127.0.0.1:8765`; sono ammessi solo indirizzi `http://127.0.0.1`).
 
 Per provarlo senza orchestratore serve Node: `node mock/orchestratore.mjs` avvia dati finti sulla stessa porta.
@@ -57,8 +57,8 @@ Per disattivarli avvia l'exe con `-no-update` (nel collegamento: `$s.Arguments =
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
 Prima aggiorna `version` in `main.go`: se non coincide con il tag, la release si ferma.
 ```powershell
-git tag v1.5.0
-git push origin v1.5.0
+git tag v1.5.1
+git push origin v1.5.1
 ```
 
 ## Avvio automatico all'accesso

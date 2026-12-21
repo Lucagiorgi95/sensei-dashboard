@@ -96,6 +96,8 @@
   `mock/orchestratore.mjs` sono confermati dall'utente (21/12): deve rispettarli. Pagina con 200 eventi: 61 MB (35 MB con il solo Monitor), heap JS 1,2 MB.
 - **Pulsante "Accendi orchestratore" (21/12, versione 1.5.0)**: `POST /orchestratore/avvia` in `orchestratore.go`.
   Provato in Chrome headless con l'orchestratore vero: accensione in ~4 s, run fino all'approvazione, "Spegni" chiude entrambi.
+- **Versione 1.5.1 (21/12)**: l'orchestratore si cerca in `Desktop\Progetti\ACN\orchestratore` della cartella utente.
+  Prima era `..\ACN` rispetto all'exe, che non funzionava con l'exe sul Desktop.
 - Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato

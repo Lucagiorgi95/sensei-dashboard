@@ -20,7 +20,7 @@ import (
 
 // version deve coincidere con il tag della release (il workflow lo controlla): serve
 // all'aggiornamento automatico. È var solo per poterla cambiare nelle prove con -ldflags.
-var version = "1.5.0"
+var version = "1.5.1"
 
 //go:embed dashboard
 var embedFS embed.FS
