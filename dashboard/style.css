@@ -328,12 +328,13 @@ td.ok { color: var(--muted); }
 #view-orch p:empty { display: none; }
 #view-orch ol, #view-orch ul { margin: 0; padding: 0; list-style: none; }
 #o-body { display: grid; gap: 16px; }
-.o-bar { flex-flow: row wrap; justify-content: space-between; gap: 8px 32px; padding: 12px 20px; }
+.o-bar { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 4px 32px; padding: 12px 20px; }
 .o-bar ul, .o-bar dl { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; }
-.o-bar li { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.o-bar li .btn { height: 28px; padding: 0 10px; font-size: 13px; box-shadow: none; }
+/* Ogni riga è alta quanto il pulsante: con o senza "Spegni" i testi stanno sulla stessa linea. */
+.o-bar li, .o-bar dl div { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.o-bar li { color: var(--muted); }
+.o-bar li .btn { height: 28px; padding: 0 10px; box-shadow: none; }
 .o-bar li b, .o-bar dd { color: var(--text); font-weight: 600; }
-.o-bar dl div { display: flex; gap: 8px; }
 
 /* Icona di stato: la forma cambia insieme al colore. */
 .o-bar li::before, .state::before {

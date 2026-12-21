@@ -124,3 +124,7 @@
 - Ollama 0.40.23 su http://127.0.0.1:11434, avviato con `ollama serve` (log: `server-cli.log`).
 - Modello qwen3.5:9b-cc, num_ctx 131072, flash attention + cache q8_0 (~7,3 GB di VRAM).
 - Claude Code usa `/v1/messages?beta=true`; `/v1/messages/count_tokens` risponde 404 (normale).
+- **Versione 1.5.5 (22/12)**: barra in alto del tab Orchestratore allineata: ogni voce è alta quanto il pulsante
+  "Spegni" e centrata, così i contatori non stanno più 4 px sopra gli indicatori quando la finestra è larga, e "Spegni"
+  usa la stessa dimensione di testo delle altre scritte. "Passi locali" diventa "Passi: locali", così i quattro
+  contatori dei passi si leggono come un gruppo. Misurato in Chrome headless a 900, 1280, 1700 e 2100 px.
