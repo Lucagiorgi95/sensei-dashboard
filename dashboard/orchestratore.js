@@ -4,6 +4,7 @@
 
 const MAX_ITEMS = 200; // messaggi ed eventi tenuti in pagina
 const MAX_RUNS = 20;
+const OPEN = ['planning', 'running', 'waiting_approval']; // run non ancora chiusi
 const RETRY_S = [2, 5, 10, 30];
 
 const EXECUTORS = { local: ['L', 'Locale'], cloud: ['C', 'Cloud'], mechanical: ['M', 'Meccanico'], human: ['U', 'Umano'] };
@@ -50,7 +51,7 @@ function grow(list, change) {
 
 /* ---- Preferenze: solo run scelto e zone ripiegate, mai contenuti ---- */
 
-let prefs = { run: 'live', closed: [] };
+let prefs = { run: 'live', closed: [], clearedUpTo: '' }; // clearedUpTo: data dell'ultimo run nascosto
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem('orchestratore')) }; } catch { /* si parte dai valori iniziali */ }
 function savePrefs() {
   try { localStorage.setItem('orchestratore', JSON.stringify(prefs)); } catch { /* solo per questa visita */ }
@@ -103,6 +104,7 @@ function disconnect() {
   stream?.close();
   stream = null;
   for (const li of openReplies.values()) li.classList.add('cut');
+  waiting('');
 }
 
 async function connect() {
@@ -159,7 +161,7 @@ $('o-start').addEventListener('click', async () => {
   button.textContent = 'Accendi orchestratore';
 });
 
-const busy = () => run && ['planning', 'running', 'waiting_approval'].includes(run.stato);
+const busy = () => run && OPEN.includes(run.stato);
 twoClicks($('o-stop'), () => (busy() ? 'Conferma: interrompe il run' : 'Conferma: spegni'), async () => {
   set('o-notice', '');
   try {
@@ -215,8 +217,11 @@ async function refresh() {
       stale = false;
       const [runs, stats] = await Promise.all([api('/api/runs'), api('/api/stats')]);
       renderStats(stats);
-      renderRuns(runs.slice(0, MAX_RUNS));
-      const id = prefs.run === 'live' ? runs[0]?.id : prefs.run;
+      // Nascosti solo nella pagina: l'orchestratore li conserva tutti nel suo storico.
+      const shown = runs.filter((r) => r.creato > prefs.clearedUpTo || OPEN.includes(r.stato));
+      newest = runs[0]?.creato ?? '';
+      renderRuns(shown.slice(0, MAX_RUNS));
+      const id = prefs.run === 'live' ? shown[0]?.id : prefs.run;
       const next = id ? await api(`/api/runs/${encodeURIComponent(id)}`) : null;
       if (next?.id !== run?.id) picked = null;
       run = next;
@@ -239,6 +244,7 @@ function renderStats(s) {
 const total = (counts) => Object.values(counts ?? {}).reduce((a, b) => a + b, 0);
 
 let runsKey = '';
+let newest = '';
 
 function renderRuns(runs) {
   if (prefs.run !== 'live' && !runs.some((r) => r.id === prefs.run)) prefs.run = 'live';
@@ -250,7 +256,16 @@ function renderRuns(runs) {
     $('o-select').replaceChildren(new Option('Live: segue l\'ultimo run', 'live'), ...labels.map(([id, text]) => new Option(text, id)));
   }
   $('o-select').value = prefs.run;
+  $('o-clear').hidden = !runs.some((r) => !OPEN.includes(r.stato));
 }
+
+twoClicks($('o-clear'), () => 'Conferma: pulisci', () => {
+  prefs.clearedUpTo = newest;
+  prefs.run = 'live';
+  savePrefs();
+  $('o-events').replaceChildren();
+  refresh();
+});
 
 function choose(id) {
   prefs.run = id;
@@ -265,8 +280,9 @@ function renderRun() {
   $('o-empty').hidden = Boolean(run?.passi.length);
   set('o-empty', run ? 'Il piano non è ancora pronto.' : 'Nessun run. Scrivi una richiesta nella chat qui sotto.');
   set('o-run-state', run ? RUN_STATE[run.stato] ?? run.stato : '');
-  set('o-request', run?.richiesta_redatta ?? '');
-  $('o-cancel').hidden = !run || !['planning', 'running', 'waiting_approval'].includes(run.stato);
+  $('o-run-state').dataset.state = { planning: 'running', running: 'running', waiting_approval: 'waiting', done: 'done', failed: 'failed' }[run?.stato] ?? '';
+  fill($('o-request'), run?.richiesta_redatta ?? '');
+  $('o-cancel').hidden = !run || !OPEN.includes(run.stato);
   drawGraph(run?.passi ?? []);
   renderStep();
 
@@ -290,7 +306,7 @@ twoClicks($('o-cancel'), () => { toCancel = run.id; return 'Conferma: annulla'; 
 
 /* ---- Grafo: una riga per livello di dipendenza ---- */
 
-const NODE = { w: 264, h: 84, dx: 24, dy: 36, pad: 6 };
+const NODE = { h: 84, dx: 16, dy: 36, pad: 8, gap: 48, label: 28 }; // gap: spazio del confine, label: righe "Questo PC" e "Cloud"
 const nodes = new Map();
 let graphKey = '';
 
@@ -325,13 +341,32 @@ function buildGraph(steps) {
       if (level.has(d)) level.set(s.id, Math.min(steps.length - 1, Math.max(level.get(s.id), level.get(d) + 1)));
     }
   }
-  const rows = [];
+  // Due colonne: a sinistra i passi su questo PC, a destra quelli del cloud. Il confine mostra quando un testo esce.
+  const sideOf = (s) => (s.executor === 'cloud' ? 1 : 0);
+  const split = steps.some((s) => sideOf(s) === 1);
+  const count = [new Map(), new Map()]; // per lato: livello -> passi
+  for (const s of steps) count[sideOf(s)].set(level.get(s.id), (count[sideOf(s)].get(level.get(s.id)) ?? 0) + 1);
+  const most = count.map((m) => Math.max(1, ...m.values()));
+  const cols = split ? most[0] + most[1] : most[0];
+  const room = $('o-graph').parentElement.clientWidth || 560;
+  const w = Math.round(Math.min(320, Math.max(200, (room - NODE.pad * 2 - (split ? NODE.gap : 0) - (cols - (split ? 2 : 1)) * NODE.dx) / cols)));
+  const left = most[0] * (w + NODE.dx) - NODE.dx;
+  const border = NODE.pad + left + NODE.gap / 2;
+  const top = NODE.pad + (split ? NODE.label : 0);
+  const used = new Map();
   const place = new Map();
   for (const s of steps) {
     const y = level.get(s.id);
-    rows[y] = (rows[y] ?? 0) + 1;
-    place.set(s.id, { x: NODE.pad + (rows[y] - 1) * (NODE.w + NODE.dx), y: NODE.pad + y * (NODE.h + NODE.dy), row: y });
+    const key = `${sideOf(s)}:${y}`;
+    const k = used.get(key) ?? 0;
+    used.set(key, k + 1);
+    const x = (sideOf(s) ? border + NODE.gap / 2 : NODE.pad) + k * (w + NODE.dx);
+    place.set(s.id, { x, y: top + y * (NODE.h + NODE.dy), row: y });
   }
+  const rows = Math.max(0, ...level.values()) + 1;
+  const right = Math.max(...[...place.values()].map((p) => p.x + w));
+  let width = right + NODE.pad;
+  const height = top + rows * (NODE.h + NODE.dy) - NODE.dy + NODE.pad;
 
   const lines = [];
   const boxes = [];
@@ -340,10 +375,13 @@ function buildGraph(steps) {
     for (const d of s.depends_on ?? []) {
       const from = place.get(d);
       if (!from) continue;
-      const [x1, y1, x2, y2] = [from.x + NODE.w / 2, from.y + NODE.h, to.x + NODE.w / 2, to.y];
-      // Se salta un livello passa di lato, altrimenti sparirebbe dietro i nodi in mezzo.
-      const side = to.row - from.row > 1 ? NODE.w * 0.75 : 0;
-      lines.push(svg('path', { d: `M${x1} ${y1}C${x1 + side} ${y1 + NODE.dy} ${x2 + side} ${y2 - NODE.dy} ${x2} ${y2}` }));
+      const [x1, y1, x2, y2] = [from.x + w / 2, from.y + NODE.h, to.x + w / 2, to.y];
+      // Se in mezzo c'è un altro passo nella stessa colonna, la freccia gli passa di lato.
+      const blocked = [...place.values()].some((p) => p.x === from.x && p.row > from.row && p.row < to.row);
+      const bend = blocked ? w * 0.75 : 0;
+      if (blocked) width = Math.max(width, from.x + w / 2 + bend * 0.75 + NODE.pad);
+      const cross = sideOf(steps.find((x) => x.id === d) ?? s) !== sideOf(s);
+      lines.push(svg('path', { d: `M${x1} ${y1}C${x1 + bend} ${y1 + NODE.dy} ${x2 + bend} ${y2 - NODE.dy} ${x2} ${y2}`, class: cross ? 'cross' : '' }));
     }
     const [letter, name] = EXECUTORS[s.executor] ?? ['?', s.executor];
     const button = make('button', 'node');
@@ -360,17 +398,32 @@ function buildGraph(steps) {
       renderStep();
     });
     nodes.set(s.id, { button, state });
-    const box = svg('foreignObject', { x: to.x, y: to.y, width: NODE.w, height: NODE.h });
+    const box = svg('foreignObject', { x: to.x, y: to.y, width: w, height: NODE.h });
     box.append(button);
     boxes.push(box);
   }
-  const width = NODE.pad * 2 + Math.max(1, ...rows.map((n) => n ?? 0)) * (NODE.w + NODE.dx) - NODE.dx;
-  const height = NODE.pad * 2 + rows.length * (NODE.h + NODE.dy) - NODE.dy;
+  const frame = [];
+  if (split) {
+    const label = (x, text) => Object.assign(svg('text', { x, y: NODE.pad + 14 }), { textContent: text });
+    frame.push(svg('rect', { class: 'side', x: border, y: 0, width: Math.max(0, width - border), height, rx: 10 }),
+      svg('line', { class: 'border', x1: border, y1: 0, x2: border, y2: height }),
+      label(NODE.pad, 'Questo PC'), label(border + NODE.gap / 2, 'Cloud'));
+  }
   const graph = $('o-graph');
-  graph.setAttribute('width', width);
-  graph.setAttribute('height', Math.max(0, height));
-  graph.replaceChildren(...lines, ...boxes);
+  graph.setAttribute('width', steps.length ? width : 0);
+  graph.setAttribute('height', steps.length ? height : 0);
+  graph.replaceChildren(...frame, ...lines, ...boxes);
 }
+
+// La larghezza dei passi segue il pannello.
+let graphWidth = 0;
+new ResizeObserver(([entry]) => {
+  const width = Math.round(entry.contentRect.width);
+  if (!width || width === graphWidth) return;
+  graphWidth = width;
+  graphKey = '';
+  if (run) drawGraph(run.passi);
+}).observe($('o-graph').parentElement);
 
 /* ---- Dettaglio del passo ---- */
 
@@ -385,8 +438,7 @@ function currentStep() {
 }
 
 // Testo con i segnaposto (<GCS_BUCKET>) in evidenza. Se non è cambiato non lo tocca, così resta la selezione.
-function fill(id, text) {
-  const el = $(id);
+function fill(el, text) {
   if (el.textContent === text) return;
   el.replaceChildren(...text.split(/(<[A-Z][A-Z0-9_]*>)/).map((part, i) => (i % 2 ? make('mark', '', part) : part)));
 }
@@ -404,15 +456,15 @@ function renderStep() {
   $('o-step-state').dataset.state = s.stato;
   set('o-step-state', STEP_STATE[s.stato] ?? s.stato);
   set('o-step-time', duration(s.durata_ms) || '–');
-  set('o-step-tokens', s.token_in == null && s.token_out == null ? 'n/d' : `${fmt(s.token_in)} letti, ${fmt(s.token_out)} scritti`);
+  set('o-step-tokens', s.token_in == null && s.token_out == null ? '–' : `${fmt(s.token_in)} letti, ${fmt(s.token_out)} scritti`);
 
   // Un passo cloud in coda o bloccato dal filtro non è ancora stato inviato: non va detto il contrario.
   const sent = s.prompt_inviato != null && !['pending', 'waiting'].includes(s.stato);
   $('o-cloud').hidden = s.executor !== 'cloud';
   $('o-cloud').classList.toggle('sent', sent);
   set('o-cloud', sent ? 'Questo è esattamente ciò che è stato inviato al cloud' : 'Non ancora inviato al cloud');
-  fill('o-prompt', s.prompt_inviato || '–');
-  fill('o-output', s.output_filtrato || '–');
+  fill($('o-prompt'), s.prompt_inviato || '–');
+  fill($('o-output'), s.output_filtrato || '–');
   renderFilter(s.filtro ?? {}, run.filtro ?? {});
   renderApproval(run.approvazioni?.find((a) => a.step_id === s.id));
 }
@@ -436,10 +488,10 @@ function renderFilter(step, all) {
   filterKey = key;
   const names = [...new Set([...Object.keys(CATEGORIES), ...Object.keys(all)])];
   $('o-filter').replaceChildren(...[...names.map((n) => [CATEGORIES[n] ?? n, step[n] ?? 0, all[n] ?? 0]), ['Totale', total(step), total(all)]].map(([label, a, b]) => {
-    const row = make('tr');
+    const row = make('tr', label === 'Totale' ? 'total' : '');
     const head = make('th', '', label);
     head.scope = 'row';
-    row.append(head, make('td', '', fmt(a)), make('td', '', fmt(b)));
+    row.append(head, make('td', a ? '' : 'zero', fmt(a)), make('td', b ? '' : 'zero', fmt(b)));
     return row;
   }));
 }
@@ -464,7 +516,7 @@ function renderApproval(a) {
   const buttons = make('div', 'o-buttons');
   buttons.append(approve, reject);
   box.append(make('h3', '', 'Serve la tua approvazione'), make('p', 'muted', a.motivo ?? ''), content, buttons);
-  fill('o-approval-text', a.contenuto ?? '');
+  fill(content, a.contenuto ?? '');
 
   const decide = async (decision) => {
     approve.disabled = reject.disabled = true;
@@ -491,17 +543,49 @@ let sending = false;
 
 function addMessage(who, text) {
   const li = make('li', who === 'Tu' ? 'mine' : '');
-  li.append(make('b', '', who), make('p', '', text));
+  const p = make('p');
+  fill(p, text);
+  li.append(make('b', '', who), p);
   grow($('o-log'), () => $('o-log').append(li));
   return li;
 }
 
+// Riga sotto la chat: cosa si aspetta e da quanti secondi. Si legge, non si annuncia ogni secondo.
+let waitText = '';
+let waitSince = 0;
+let waitTimer = 0;
+function waiting(text) {
+  waitText = text;
+  if (!text) {
+    clearInterval(waitTimer);
+    waitTimer = waitSince = 0;
+    $('o-wait').hidden = true;
+    return;
+  }
+  if (!waitSince) {
+    waitSince = Date.now();
+    waitTimer = setInterval(showWait, 1000);
+  }
+  showWait();
+}
+function showWait() {
+  $('o-wait').hidden = false;
+  set('o-wait', `${waitText}… ${Math.round((Date.now() - waitSince) / 1000)} s`);
+}
+
+let expecting = false; // inviato un messaggio, risposta non ancora finita
+
 function chatEvent(d) {
   if (d.role === 'user') return; // già in pagina
+  if (d.fine) {
+    expecting = false;
+    waiting('');
+  } else if (d.attesa) waiting(d.attesa);
+  else if (d.delta) waiting('Sta scrivendo');
   let li = openReplies.get(d.message_id);
   if (!li) openReplies.set(d.message_id, li = addMessage('Orchestratore', ''));
   grow($('o-log'), () => {
-    if (d.testo != null) li.lastElementChild.textContent = d.testo;
+    if (d.testo != null) fill(li.lastElementChild, d.testo);
     else li.lastElementChild.append(d.delta ?? '');
   });
   if (d.fine) {
@@ -526,9 +610,15 @@ async function send(message) {
   sending = $('o-send').disabled = true;
   const mine = addMessage('Tu', message); // subito: la risposta può arrivare prima della fine della POST
   $('o-log').scrollTop = $('o-log').scrollHeight;
+  expecting = true;
+  waiting('Capisco la richiesta');
   try {
     const reply = await api('/api/chat', { conversation_id: conversation, message });
     conversation = reply.conversation_id ?? conversation;
+    if (reply.run_id || reply.risposta) {
+      expecting = false;
+      waiting('');
+    } else if (expecting && waitText === 'Capisco la richiesta') waiting('Preparo la risposta');
     if (reply.risposta) {
       addMessage('Orchestratore', reply.risposta);
       announce(`Orchestratore: ${reply.risposta}`);
@@ -537,6 +627,8 @@ async function send(message) {
     return true;
   } catch (err) {
     mine.remove();
+    expecting = false;
+    waiting('');
     hint(`Messaggio non inviato: ${err.message}`);
     return false;
   } finally {

@@ -185,7 +185,8 @@
   <main id="view-orch" hidden>
     <section class="panel o-bar" aria-label="Stato dell'orchestratore">
       <ul>
-        <li id="o-h-orch">Orchestratore <b id="o-h-orch-text">n/d</b></li>
+        <li id="o-h-orch">Orchestratore <b id="o-h-orch-text">n/d</b>
+          <button id="o-stop" type="button" class="btn" hidden>Spegni</button></li>
         <li id="o-h-ollama">Ollama <b id="o-h-ollama-text">n/d</b></li>
         <li id="o-h-local">Sessione locale <b id="o-h-local-text">n/d</b></li>
         <li id="o-h-cloud">Sessione cloud <b id="o-h-cloud-text">n/d</b></li>
@@ -198,7 +199,6 @@
         <div><dt>Sostituzioni del filtro</dt><dd id="o-n-filter">–</dd></div>
         <div><dt>Tempo medio per passo</dt><dd id="o-n-time">–</dd></div>
       </dl>
-      <button id="o-stop" type="button" class="btn" hidden>Spegni orchestratore</button>
     </section>
     <p id="o-notice" class="bad" role="status"></p>
 
@@ -218,11 +218,12 @@
             <label for="o-select">Run</label>
             <select id="o-select"></select>
             <button id="o-cancel" type="button" class="btn" hidden>Annulla run</button>
+            <button id="o-clear" type="button" class="btn" hidden>Pulisci elenco</button>
           </div>
           <p id="o-request"></p>
-          <p id="o-run-state" class="muted"></p>
+          <p id="o-run-state" class="muted state"></p>
           <p id="o-empty" class="empty"></p>
-          <div class="o-scroll"><svg id="o-graph" role="group" aria-label="Passi del piano, collegati dalle dipendenze" width="0" height="0"></svg></div>
+          <div class="o-scroll"><svg id="o-graph" role="group" aria-label="Passi del piano: a sinistra quelli su questo PC, a destra quelli mandati al cloud" width="0" height="0"></svg></div>
           <h3 id="o-events-title">Eventi da quando il tab è aperto</h3>
           <ol id="o-events" tabindex="0" role="region" aria-labelledby="o-events-title"></ol>
         </details>
@@ -256,10 +257,12 @@
       <details class="panel" data-zone="chat" open>
         <summary><h2>Chat con l'orchestratore</h2></summary>
         <ol id="o-log" tabindex="0" role="region" aria-label="Conversazione"></ol>
+        <p id="o-wait" class="muted" hidden></p>
         <div class="o-chips">
           <button type="button" class="btn">Cosa stai facendo?</button>
           <button type="button" class="btn">Perché hai mandato questo al cloud?</button>
           <button type="button" class="btn">Riassumi l'ultimo run</button>
+          <button type="button" class="btn">Chiedi al cloud</button>
         </div>
         <form id="o-form">
           <textarea id="o-input" rows="2" aria-label="Messaggio per l'orchestratore" aria-describedby="o-hint o-privacy" placeholder="Invio per inviare, Maiusc+Invio per andare a capo"></textarea>

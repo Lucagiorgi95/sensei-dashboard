@@ -101,6 +101,14 @@
 - **Versione 1.5.2 (21/12)**: pulsante "Spegni orchestratore" nel tab (solo per quello acceso da Sensei). L'orchestratore
   acceso dal pulsante riceve `ORCHESTRATORE_OLLAMA_URL=http://127.0.0.1:11435`: piano e sessione locale passano dal proxy e
   compaiono nel Monitor. Provato con l'orchestratore vero: 1 richiesta `/api/chat` e 3 `/v1/messages` misurate.
+- **Versione 1.5.3 (21/12)**: pulsante "Pulisci elenco" accanto ai run. Nasconde i run chiusi fino a quel momento (data
+  salvata nel browser); non cancella nulla nell'orchestratore e non nasconde i run in corso. Provato in Chrome headless.
+  Pulsante rapido "Chiedi al cloud" nella chat: manda il testo all'orchestratore, che gira al cloud l'ultima domanda generale.
+  Rifinitura del tab (unslop, 21/12): due colonne "Questo PC" e "Cloud" nel grafo con le frecce che attraversano il confine
+  in azzurro; segnaposto come omissis tratteggiati, uguali in richiesta, prompt, output, approvazioni e chat; bordi dei passi
+  neutri (lo stato è nell'icona); "Spegni" accanto allo stato dell'orchestratore; zeri del filtro smorzati. Provata in Chrome
+  headless con il mock: chiaro, scuro, 900 px.
+  Riga di attesa sotto la chat ("Capisco la richiesta… 2 s"): la fase arriva dal campo facoltativo `attesa` di `chat.message`.
 - Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato

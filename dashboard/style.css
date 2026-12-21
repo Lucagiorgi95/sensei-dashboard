@@ -330,10 +330,10 @@ td.ok { color: var(--muted); }
 #o-body { display: grid; gap: 16px; }
 .o-bar { flex-flow: row wrap; justify-content: space-between; gap: 8px 32px; padding: 12px 20px; }
 .o-bar ul, .o-bar dl { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; }
-#o-stop { margin-left: auto; }
-.o-bar li { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.o-bar li { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.o-bar li .btn { height: 28px; padding: 0 10px; font-size: 13px; box-shadow: none; }
 .o-bar li b, .o-bar dd { color: var(--text); font-weight: 600; }
-.o-bar dl div { display: flex; gap: 6px; }
+.o-bar dl div { display: flex; gap: 8px; }
 
 /* Icona di stato: la forma cambia insieme al colore. */
 .o-bar li::before, .state::before {
@@ -350,7 +350,7 @@ td.ok { color: var(--muted); }
 #view-orch :is([data-ok="false"], [data-state="failed"]) { --i: var(--i-bad); --ink: var(--bad); }
 #view-orch [data-state="running"] { --i: var(--i-play); --ink: var(--accent); }
 #view-orch [data-state="waiting"] { --i: var(--i-warn); --ink: var(--warn); }
-.state { display: inline-flex; align-items: center; gap: 6px; }
+.state { display: inline-flex; align-items: center; gap: 8px; }
 
 #o-offline { padding: 64px 20px; border: 1px dashed var(--muted); border-radius: 14px; text-align: center; }
 #o-offline h2 { color: var(--text); font-size: 24px; font-weight: 600; }
@@ -358,7 +358,7 @@ td.ok { color: var(--muted); }
 #o-start { margin-top: 20px; }
 #o-start-error { overflow-wrap: anywhere; }
 code, pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 14px; }
-code { padding: 2px 6px; border-radius: 4px; background: var(--cell); }
+code { padding: 2px 4px; border-radius: 4px; background: var(--cell); }
 
 .o-top { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
 details.panel { display: block; }
@@ -371,31 +371,36 @@ select, textarea { padding: 8px 12px; border: 1px solid var(--muted); border-rad
 .o-scroll { max-height: 560px; margin-top: 12px; overflow: auto; scrollbar-color: var(--edge) transparent; }
 #o-graph { display: block; }
 #o-graph path { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+/* Confine tra questo PC e il cloud: le frecce che lo attraversano portano testo fuori o dentro il PC. */
+#o-graph path.cross { stroke: var(--cloud); }
+#o-graph .side { fill: color-mix(in srgb, var(--cloud) 6%, transparent); }
+#o-graph .border { stroke: var(--cloud); stroke-dasharray: 4 4; stroke-opacity: .5; }
+#o-graph text { fill: var(--muted); font-family: inherit; font-size: 13px; }
 #o-graph foreignObject { overflow: visible; }
 
 .node {
   display: grid;
   grid-template: auto auto / auto 1fr;
   align-content: center;
-  gap: 6px 12px;
+  gap: 4px 12px;
   width: 100%;
   height: 100%;
   padding: 8px 12px;
-  border: 1px solid var(--ink, var(--edge));
+  border: 1px solid var(--edge);
   border-radius: 10px;
   background: var(--card-top);
   color: var(--text);
   font-size: 14px;
   text-align: left;
-  transition: border-color .2s;
+  transition: border-color .2s, background-color .2s;
 }
 .node:hover { background: linear-gradient(var(--wash) 0 0), var(--card-top); }
-.node[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
+.node[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .node:focus-visible { outline-offset: 2px; }
-.node .title { grid-area: 1 / 1 / 2 / 3; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.node .title { display: -webkit-box; grid-area: 1 / 1 / 2 / 3; overflow: hidden; font-weight: 500; line-height: 20px; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .node .state { justify-self: end; }
-.badge { display: inline-flex; align-items: center; gap: 6px; color: var(--who, var(--muted)); }
-.badge::before { content: attr(data-letter); width: 20px; border-radius: 4px; background: var(--who, var(--muted)); color: var(--card); font-weight: 700; line-height: 20px; text-align: center; }
+.badge { display: inline-flex; align-items: center; gap: 8px; color: var(--who, var(--muted)); }
+.badge::before { content: attr(data-letter); width: 18px; border: 1px solid; border-radius: 4px; font-size: 12px; font-weight: 500; line-height: 16px; text-align: center; }
 [data-executor="local"] { --who: var(--local); }
 [data-executor="cloud"] { --who: var(--cloud); }
 [data-executor="mechanical"] { --who: var(--mechanical); }
@@ -403,20 +408,35 @@ select, textarea { padding: 8px 12px; border: 1px solid var(--muted); border-rad
 
 #o-events, #o-log { overflow: auto; scrollbar-color: var(--edge) transparent; }
 #o-events { max-height: 160px; font-size: 13px; }
+#o-events-title:has(+ #o-events:empty) { display: none; }
 #o-events li { padding: 2px 0; overflow-wrap: anywhere; }
 
-#o-step-title { margin-top: 12px; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+#o-step-title { margin-top: 12px; font-size: 20px; font-weight: 500; overflow-wrap: anywhere; }
 .o-meta { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 4px; font-size: 14px; }
 #view-orch pre { max-height: 280px; margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--wash); white-space: pre-wrap; overflow-wrap: anywhere; }
-mark { padding: 0 2px; border-bottom: 2px solid var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); color: inherit; font-weight: 700; }
-#o-cloud { margin-top: 16px; padding: 8px 12px; border: 1px solid var(--edge); border-radius: 8px; color: var(--muted); }
-#o-cloud.sent { border-color: var(--cloud); border-left-width: 6px; color: var(--text); font-weight: 600; }
+/* Segnaposto (<GCS_BUCKET>): il valore vero è coperto, come un omissis. Uguale in prompt, output, approvazioni e chat. */
+mark {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--text) 7%, transparent) 4px 5px), var(--cell);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+  color: var(--text);
+  font-weight: 500;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+#o-cloud { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--muted); font-size: 14px; }
+#o-cloud::before { content: ""; width: 8px; height: 8px; border: 1.5px solid var(--cloud); border-radius: 50%; }
+#o-cloud.sent { color: var(--text); }
+#o-cloud.sent::before { background: var(--cloud); }
 #o-approval { margin-top: 16px; padding: 12px 16px 16px; border: 2px solid var(--warn); border-radius: 10px; }
 #view-orch #o-approval h3 { margin: 0; color: var(--text); font-size: 16px; font-weight: 600; }
 #view-orch #o-approval pre { margin: 8px 0 12px; }
 .o-buttons, .o-chips { display: flex; flex-wrap: wrap; gap: 8px 12px; }
 #o-step th:nth-child(n+2), #o-step td { text-align: right; }
 #o-filter th { position: static; border-top: 1px solid var(--line); box-shadow: none; }
+#o-filter .zero { color: var(--muted); }
+#o-filter .total > * { border-top: 1px solid var(--edge); color: var(--text); font-weight: 500; }
 #o-filter tr:first-child th { border-top: 0; }
 
 #o-log { max-height: 320px; margin-top: 8px; }
@@ -424,12 +444,16 @@ mark { padding: 0 2px; border-bottom: 2px solid var(--warn); background: color-m
 #o-log b { color: var(--muted); font-size: 13px; font-weight: 400; }
 #o-log .mine { margin-left: auto; padding: 8px 12px; border-radius: 10px; background: var(--wash); width: fit-content; }
 #o-log p { white-space: pre-wrap; overflow-wrap: anywhere; }
+#o-wait { margin-top: 8px; font-size: 14px; }
+#o-wait::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--muted); animation: o-pulse 1s ease-in-out infinite alternate; }
+@keyframes o-pulse { to { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { #o-wait::before { animation: none; } }
 #o-log .cut::after { content: "Collegamento interrotto: il testo può essere incompleto."; color: var(--warn); font-size: 13px; }
 .o-chips { margin: 12px 0; }
 .o-chips .btn { height: 34px; padding: 0 12px; font-size: 14px; box-shadow: none; }
 #o-form { display: flex; align-items: end; gap: 12px; }
 #o-input { flex: 1; min-width: 0; resize: vertical; }
-#o-hint, #o-privacy { margin-top: 6px; }
+#o-hint, #o-privacy { margin-top: 8px; }
 @media (prefers-reduced-motion: reduce) { .node { transition: none; } }
 
 @media (max-width: 1240px) {
