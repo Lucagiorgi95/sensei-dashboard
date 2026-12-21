@@ -88,9 +88,14 @@
   Sotto i 48 px c'è solo 先, come nella scheda del browser: con due caratteri non si leggerebbe.
 - **Versione 1.4.2 (20/12)**: l'exe si chiama `Sensei.exe`. La release allega anche `sensei-dashboard.exe` (stesso file),
   che è il nome cercato dalle versioni fino alla 1.4.1.
-- **Rifinitura grafica (21/12, non ancora in una versione)**: verde solo per velocità, token da leggere, celle e stato attivo;
+- **Rifinitura grafica (21/12, versione 1.5.0)**: verde solo per velocità, token da leggere, celle e stato attivo;
   andamenti in grigio; in tabella risaltano solo errori e richieste lente. Icone Lucide come maschere in `style.css`.
   Provata in Edge headless con dati finti: 5 stati, due temi, 500-1440 px. Provata anche con l'exe vero e Ollama (in scrittura e pronto).
+- **Tab Orchestratore (21/12, versione 1.5.0)**: `orchestratore.go` (inoltro di `/api/`), `dashboard/orchestratore.js`,
+  `mock/`. Provato in Edge headless con il mock e in Chrome headless con l'orchestratore vero (21/12). I campi elencati in
+  `mock/orchestratore.mjs` sono confermati dall'utente (21/12): deve rispettarli. Pagina con 200 eventi: 61 MB (35 MB con il solo Monitor), heap JS 1,2 MB.
+- **Pulsante "Accendi orchestratore" (21/12, versione 1.5.0)**: `POST /orchestratore/avvia` in `orchestratore.go`.
+  Provato in Chrome headless con l'orchestratore vero: accensione in ~4 s, run fino all'approvazione, "Spegni" chiude entrambi.
 - Più schede e più modelli: non gestiti, rimandato dall'utente (20/12).
 
 ## Bloccato

@@ -22,6 +22,7 @@ type server struct {
 	quitOnce sync.Once
 	restart  atomic.Bool // dopo la chiusura avvia la nuova versione
 	upd      *updater    // nil = aggiornamenti disattivati
+	orch     *orchestratoreProc
 }
 
 func (s *server) routes(mux *http.ServeMux) {
@@ -143,9 +144,9 @@ func (s *server) update(w http.ResponseWriter, r *http.Request) {
 }
 
 // updateIfUnused aggiorna da solo, ma solo se non si perde nulla: nessuna richiesta in
-// corso e storico vuoto. Altrimenti la dashboard mostra il pulsante "Aggiorna".
+// corso, storico vuoto e orchestratore non acceso da qui. Altrimenti la dashboard mostra il pulsante "Aggiorna".
 func (s *server) updateIfUnused() {
-	if snap := s.mon.Snapshot(); snap.InFlight > 0 || len(snap.Requests) > 0 {
+	if snap := s.mon.Snapshot(); snap.InFlight > 0 || len(snap.Requests) > 0 || s.orch != nil && s.orch.running() {
 		return
 	}
 	if err := s.upd.Install(); err != nil {

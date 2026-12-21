@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"embed"
 	"flag"
@@ -19,7 +20,7 @@ import (
 
 // version deve coincidere con il tag della release (il workflow lo controlla): serve
 // all'aggiornamento automatico. È var solo per poterla cambiare nelle prove con -ldflags.
-var version = "1.4.2"
+var version = "1.5.0"
 
 //go:embed dashboard
 var embedFS embed.FS
@@ -58,6 +59,16 @@ func main() {
 	dashMux := http.NewServeMux()
 	dashMux.Handle("/", http.FileServer(http.FS(pages)))
 	srv.routes(dashMux)
+	target := cmp.Or(os.Getenv("ORCHESTRATORE_URL"), defaultOrchestratoreURL)
+	orchestratore, err := newOrchestratoreProxy(target)
+	if err != nil { // il monitor deve partire comunque
+		log.Printf("ORCHESTRATORE_URL ignorata: %v", err)
+		target = defaultOrchestratoreURL
+		orchestratore, _ = newOrchestratoreProxy(target)
+	}
+	dashMux.Handle("/api/", orchestratore)
+	srv.orch = newOrchestratoreProc(target)
+	dashMux.HandleFunc("POST /orchestratore/avvia", srv.orch.handle)
 
 	pageURL := "http://" + DashboardAddr + "/"
 	dashboardListener, err := net.Listen("tcp", DashboardAddr)
@@ -103,6 +114,7 @@ func main() {
 	// Pulsante "Spegni" o aggiornamento: il tempo di rispondere alla pagina, poi il processo finisce.
 	// Le risposte ancora in corso nel proxy vengono interrotte.
 	<-srv.quit
+	srv.orch.stop()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	if err := dashboard.Shutdown(ctx); err != nil {

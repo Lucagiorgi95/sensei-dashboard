@@ -30,7 +30,12 @@
     <span id="notice" class="bad" role="status"></span>
   </header>
 
-  <main>
+  <nav class="tabs" aria-label="Sezioni">
+    <a href="#monitor" aria-current="page">Monitor</a>
+    <a href="#orchestratore">Orchestratore</a>
+  </nav>
+
+  <main id="view-monitor">
     <div class="row top">
       <section class="panel now" aria-label="Attività">
         <div id="state" data-state="waiting">
@@ -177,9 +182,99 @@
     </div>
   </main>
 
+  <main id="view-orch" hidden>
+    <section class="panel o-bar" aria-label="Stato dell'orchestratore">
+      <ul>
+        <li id="o-h-orch">Orchestratore <b id="o-h-orch-text">n/d</b></li>
+        <li id="o-h-ollama">Ollama <b id="o-h-ollama-text">n/d</b></li>
+        <li id="o-h-local">Sessione locale <b id="o-h-local-text">n/d</b></li>
+        <li id="o-h-cloud">Sessione cloud <b id="o-h-cloud-text">n/d</b></li>
+      </ul>
+      <dl id="o-stats" hidden>
+        <div><dt>Passi locali</dt><dd id="o-n-local">–</dd></div>
+        <div><dt>cloud</dt><dd id="o-n-cloud">–</dd></div>
+        <div><dt>meccanici</dt><dd id="o-n-mechanical">–</dd></div>
+        <div><dt>umani</dt><dd id="o-n-human">–</dd></div>
+        <div><dt>Sostituzioni del filtro</dt><dd id="o-n-filter">–</dd></div>
+        <div><dt>Tempo medio per passo</dt><dd id="o-n-time">–</dd></div>
+      </dl>
+    </section>
+    <p id="o-notice" class="bad" role="status"></p>
+
+    <section id="o-offline" role="status" hidden>
+      <h2 id="o-offline-title">Orchestratore non raggiungibile</h2>
+      <p id="o-offline-hint">Avvia <code>Sensei.exe</code></p>
+      <button id="o-start" type="button" class="btn">Accendi orchestratore</button>
+      <p id="o-start-error" class="bad" role="alert"></p>
+      <p id="o-retry" class="muted"></p>
+    </section>
+
+    <div id="o-body" hidden>
+      <div class="row o-top">
+        <details class="panel" data-zone="piano" open>
+          <summary><h2>Piano e flusso</h2></summary>
+          <div class="o-run">
+            <label for="o-select">Run</label>
+            <select id="o-select"></select>
+            <button id="o-cancel" type="button" class="btn" hidden>Annulla run</button>
+          </div>
+          <p id="o-request"></p>
+          <p id="o-run-state" class="muted"></p>
+          <p id="o-empty" class="empty"></p>
+          <div class="o-scroll"><svg id="o-graph" role="group" aria-label="Passi del piano, collegati dalle dipendenze" width="0" height="0"></svg></div>
+          <h3 id="o-events-title">Eventi da quando il tab è aperto</h3>
+          <ol id="o-events" tabindex="0" role="region" aria-labelledby="o-events-title"></ol>
+        </details>
+
+        <details class="panel" data-zone="passo" open>
+          <summary><h2>Dettaglio del passo</h2></summary>
+          <p id="o-step-empty" class="empty">Scegli un passo nel piano.</p>
+          <div id="o-step" hidden>
+            <p id="o-step-title"></p>
+            <p class="o-meta">
+              <span id="o-step-badge" class="badge"></span>
+              <span id="o-step-state" class="state"></span>
+              <span>Durata <b id="o-step-time">–</b></span>
+              <span>Token <b id="o-step-tokens">–</b></span>
+            </p>
+            <div id="o-approval" hidden></div>
+            <p id="o-cloud" hidden></p>
+            <h3 id="o-prompt-title">Prompt inviato</h3>
+            <pre id="o-prompt" tabindex="0" role="region" aria-labelledby="o-prompt-title"></pre>
+            <h3 id="o-output-title">Output filtrato</h3>
+            <pre id="o-output" tabindex="0" role="region" aria-labelledby="o-output-title"></pre>
+            <h3 id="o-filter-title">Filtro: valori sostituiti</h3>
+            <table aria-labelledby="o-filter-title">
+              <thead><tr><th>Categoria</th><th>Questo passo</th><th>Tutto il run</th></tr></thead>
+              <tbody id="o-filter"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <details class="panel" data-zone="chat" open>
+        <summary><h2>Chat con l'orchestratore</h2></summary>
+        <ol id="o-log" tabindex="0" role="region" aria-label="Conversazione"></ol>
+        <div class="o-chips">
+          <button type="button" class="btn">Cosa stai facendo?</button>
+          <button type="button" class="btn">Perché hai mandato questo al cloud?</button>
+          <button type="button" class="btn">Riassumi l'ultimo run</button>
+        </div>
+        <form id="o-form">
+          <textarea id="o-input" rows="2" aria-label="Messaggio per l'orchestratore" aria-describedby="o-hint o-privacy" placeholder="Invio per inviare, Maiusc+Invio per andare a capo"></textarea>
+          <button id="o-send" class="btn">Invia</button>
+        </form>
+        <p id="o-hint" class="bad" role="status"></p>
+        <p id="o-privacy" class="muted">I messaggi destinati al cloud vengono anonimizzati dall'orchestratore.</p>
+      </details>
+    </div>
+    <div id="o-live" class="sr-only" aria-live="polite"></div>
+  </main>
+
   <div id="tip" hidden></div>
   <script src="theme.js"></script>
   <script src="charts.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="orchestratore.js"></script>
 </body>
 </html>

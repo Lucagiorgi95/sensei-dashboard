@@ -14,6 +14,16 @@ Temperature, consumo, ventole, frequenza e tensione della GPU arrivano dalla lib
 (`atiadlxx.dll`, sola lettura). Il consumo è quello del chip, non dell'intera scheda. La RX 6700 non fornisce la
 temperatura della memoria ("n/d"). Senza driver AMD questi riquadri non compaiono.
 
+## Tab Orchestratore
+Mostra piano, passi, ciò che è stato inviato al cloud, approvazioni e chat dell'orchestratore, che è un programma separato
+(porta 8765). Il pulsante "Accendi orchestratore" lo avvia senza finestra dalla cartella `../ACN/orchestratore` rispetto
+all'exe (si cambia con `ORCHESTRATORE_DIR`); "Spegni" chiude anche quello acceso così. La pagina parla solo con la dashboard, che inoltra `/api/` a
+`ORCHESTRATORE_URL` (predefinito `http://127.0.0.1:8765`; sono ammessi solo indirizzi `http://127.0.0.1`).
+
+Per provarlo senza orchestratore serve Node: `node mock/orchestratore.mjs` avvia dati finti sulla stessa porta.
+In cima a quel file ci sono i nomi dei campi che completano il contratto: l'orchestratore vero deve usare gli stessi.
+Prova automatica in Edge, con la dashboard accesa e il mock spento: `node mock/prova.mjs`.
+
 ## Build e avvio
 ```powershell
 Stop-Process -Name Sensei -ErrorAction SilentlyContinue   # Windows blocca l'exe in uso
@@ -47,8 +57,8 @@ Per disattivarli avvia l'exe con `-no-update` (nel collegamento: `$s.Arguments =
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
 Prima aggiorna `version` in `main.go`: se non coincide con il tag, la release si ferma.
 ```powershell
-git tag v1.4.2
-git push origin v1.4.2
+git tag v1.5.0
+git push origin v1.5.0
 ```
 
 ## Avvio automatico all'accesso

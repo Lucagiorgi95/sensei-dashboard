@@ -196,7 +196,7 @@ twoClicks(document.getElementById('btn-unload'), () => 'Conferma: libera',
 const BUSY = ['reading', 'generating', 'queued'];
 const confirmStop = (text) => () =>
   (BUSY.includes($('state').dataset.state) ? 'Conferma: interrompe la risposta' : text);
-twoClicks(document.getElementById('btn-quit'), confirmStop('Conferma: spegni'),
+twoClicks(document.getElementById('btn-quit'), confirmStop('Conferma: spegni tutto'),
   async () => { if (await command('/quit', 'Monitor non spento')) showOffline('stopped'); });
 twoClicks(document.getElementById('btn-update'), confirmStop('Conferma: aggiorna e riavvia'),
   async () => { if (await command('/update', 'Aggiornamento non riuscito')) showOffline('updating'); });
