@@ -30,6 +30,7 @@ func (s *server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /unload", s.unload)
 	mux.HandleFunc("POST /quit", s.shutdown)
 	mux.HandleFunc("POST /update", s.update)
+	mux.HandleFunc("POST /update/check", s.checkUpdate)
 }
 
 // run avvia i due cicli: modello ogni 2 s, hardware ogni secondo. Sono separati
@@ -141,6 +142,24 @@ func (s *server) update(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 	s.restart.Store(true)
 	s.stop()
+}
+
+// checkUpdate cerca subito una versione nuova, senza aspettare il controllo ogni 6 ore.
+// Non installa: se la trova, la dashboard mostra "Aggiorna alla …".
+func (s *server) checkUpdate(w http.ResponseWriter, r *http.Request) {
+	if !sameOrigin(w, r) {
+		return
+	}
+	if s.upd == nil {
+		http.Error(w, "aggiornamenti disattivati", http.StatusConflict)
+		return
+	}
+	if err := s.upd.Check(r.Context()); err != nil {
+		http.Error(w, err.Error(), http.StatusBadGateway)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(s.upd.Info())
 }
 
 // updateIfUnused aggiorna da solo, ma solo se non si perde nulla: nessuna richiesta in

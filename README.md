@@ -47,7 +47,9 @@ Test: `go test .` · Prova dei contatori hardware: `go run . -hwtest`
 All'avvio e poi ogni 6 ore l'app chiede a GitHub (`api.github.com`) qual è l'ultima release: è l'unico
 collegamento a internet, e non invia dati. Se ce n'è una più nuova la scarica e ne verifica lo SHA-256.
 - Nessuna richiesta nella sessione: si installa e si riavvia da sola.
-- Altrimenti compare il pulsante "Aggiorna", perché il riavvio svuota lo storico.
+- Altrimenti compare il pulsante "Aggiorna alla …", perché il riavvio svuota lo storico.
+- "Controlla aggiornamenti", in alto, cerca subito senza aspettare le 6 ore. Non installa: se trova una versione, il pulsante diventa "Aggiorna alla …".
+- I file della pagina sono serviti con `Cache-Control: no-cache`: dopo un aggiornamento il browser non tiene la versione vecchia.
 - Se la nuova versione non parte, torna da sola quella precedente.
 
 Le release allegano l'exe due volte, come `Sensei.exe` e come `sensei-dashboard.exe` (il nome fino alla 1.4.1), così anche
@@ -59,8 +61,8 @@ Per disattivarli avvia l'exe con `-no-update` (nel collegamento: `$s.Arguments =
 Un tag `v*` fa partire `.github/workflows/release.yml`: test, build e release con l'exe allegato.
 Prima aggiorna `version` in `main.go`: se non coincide con il tag, la release si ferma.
 ```powershell
-git tag v1.5.5
-git push origin v1.5.5
+git tag v1.5.6
+git push origin v1.5.6
 ```
 
 ## Avvio automatico all'accesso

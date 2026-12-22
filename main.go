@@ -20,7 +20,7 @@ import (
 
 // version deve coincidere con il tag della release (il workflow lo controlla): serve
 // all'aggiornamento automatico. È var solo per poterla cambiare nelle prove con -ldflags.
-var version = "1.5.5"
+var version = "1.5.6"
 
 //go:embed dashboard
 var embedFS embed.FS
@@ -57,7 +57,12 @@ func main() {
 		log.Fatal(err)
 	}
 	dashMux := http.NewServeMux()
-	dashMux.Handle("/", http.FileServer(http.FS(pages)))
+	files := http.FileServer(http.FS(pages))
+	dashMux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Dopo un aggiornamento il browser non deve tenere i file della versione vecchia.
+		w.Header().Set("Cache-Control", "no-cache")
+		files.ServeHTTP(w, r)
+	}))
 	srv.routes(dashMux)
 	target := cmp.Or(os.Getenv("ORCHESTRATORE_URL"), defaultOrchestratoreURL)
 	orchestratore, err := newOrchestratoreProxy(target)

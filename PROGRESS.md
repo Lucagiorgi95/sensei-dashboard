@@ -128,3 +128,8 @@
   "Spegni" e centrata, così i contatori non stanno più 4 px sopra gli indicatori quando la finestra è larga, e "Spegni"
   usa la stessa dimensione di testo delle altre scritte. "Passi locali" diventa "Passi: locali", così i quattro
   contatori dei passi si leggono come un gruppo. Misurato in Chrome headless a 900, 1280, 1700 e 2100 px.
+- **Versione 1.5.6 (22/12)**: pulsante "Controlla aggiornamenti" sempre in alto (con gli aggiornamenti attivi):
+  `POST /update/check` cerca subito su GitHub, senza installare; se trova una versione il pulsante diventa
+  "Aggiorna alla …" (due clic). Un controllo alla volta, così due download non scrivono lo stesso `.new`.
+  I file della pagina hanno `Cache-Control: no-cache`: prima, dopo l'aggiornamento alla 1.5.5 il browser
+  poteva tenere il CSS vecchio. Provato in Chrome headless con un server finto (nessuna novità, versione trovata, conferma).

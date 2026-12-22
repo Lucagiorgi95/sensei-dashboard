@@ -197,11 +197,13 @@ function showOffline(why = offlineWhy) {
 }
 
 let pageVersion = '';
+let lastUpdate = {};
 
 function renderUpdate(u) {
   // Dopo un aggiornamento questa pagina è quella vecchia.
   if (pageVersion && pageVersion !== u.version) return location.reload();
   pageVersion = u.version;
+  lastUpdate = u;
   set('m-version', u.version);
   set('m-update', !u.enabled ? 'disattivati'
     : u.ready ? `pronta la ${u.ready}`
@@ -210,9 +212,12 @@ function renderUpdate(u) {
   $('m-update').title = u.error || '';
   mark('m-update', u.enabled && !u.ready && u.error ? 'warn' : '');
   const button = $('btn-update');
-  button.hidden = !u.ready;
+  button.hidden = !u.enabled;
+  button.dataset.ready = u.ready || '';
+  button.classList.toggle('update', Boolean(u.ready)); // colore d'accento solo se c'è da installare
+  if (button.dataset.busy || button.classList.contains('confirm')) return;
   button.disabled = false;
-  if (u.ready && !button.classList.contains('confirm')) set('btn-update', `Aggiorna alla ${u.ready}`);
+  set('btn-update', u.ready ? `Aggiorna alla ${u.ready}` : 'Controlla aggiornamenti');
 }
 
 const source = new EventSource('/events');

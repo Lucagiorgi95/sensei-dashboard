@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -155,5 +156,41 @@ func TestServer_Quit(t *testing.T) {
 	case <-done:
 	case <-time.After(3 * time.Second):
 		t.Fatal("/events ancora aperto")
+	}
+}
+
+func TestServer_UpdateCheck(t *testing.T) {
+	rel := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"tag_name":"v%s","assets":[]}`, version)
+	}))
+	defer rel.Close()
+	check := func(s *server, origin string) (int, string) {
+		mux := http.NewServeMux()
+		s.routes(mux)
+		ts := httptest.NewServer(mux)
+		defer ts.Close()
+		req, _ := http.NewRequest("POST", ts.URL+"/update/check", nil)
+		if origin == "stessa" {
+			origin = ts.URL
+		}
+		req.Header.Set("Origin", origin)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, string(b)
+	}
+	s := &server{mon: NewMonitor(), upd: newUpdater(rel.URL, "non-usato.exe")}
+	if code, _ := check(s, "http://esempio.test"); code != http.StatusForbidden {
+		t.Fatalf("controllo da altra origine: %d", code)
+	}
+	code, body := check(s, "stessa")
+	if code != http.StatusOK || !strings.Contains(body, `"checked"`) || strings.Contains(body, `"ready"`) {
+		t.Fatalf("controllo: %d %s", code, body)
+	}
+	if code, _ := check(&server{mon: NewMonitor()}, "stessa"); code != http.StatusConflict {
+		t.Fatalf("controllo con aggiornamenti disattivati: %d", code)
 	}
 }

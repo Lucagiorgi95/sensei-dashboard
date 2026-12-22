@@ -155,7 +155,8 @@ function drawTable(requests) {
 
 // Due clic invece di una finestra di conferma, che bloccherebbe la pagina.
 // confirmLabel è una funzione: il testo può dipendere da cosa sta succedendo.
-function twoClicks(button, confirmLabel, action) {
+// needsConfirm falso: un clic solo.
+function twoClicks(button, confirmLabel, action, needsConfirm = () => true) {
   let label = '';
   let timer = 0;
   const reset = () => {
@@ -166,6 +167,7 @@ function twoClicks(button, confirmLabel, action) {
   };
   button.addEventListener('click', () => {
     set('notice', '');
+    if (!timer && !needsConfirm()) return action();
     if (timer) {
       reset();
       action();
@@ -198,5 +200,29 @@ const confirmStop = (text) => () =>
   (BUSY.includes($('state').dataset.state) ? 'Conferma: interrompe la risposta' : text);
 twoClicks(document.getElementById('btn-quit'), confirmStop('Conferma: spegni tutto'),
   async () => { if (await command('/quit', 'Monitor non spento')) showOffline('stopped'); });
-twoClicks(document.getElementById('btn-update'), confirmStop('Conferma: aggiorna e riavvia'),
-  async () => { if (await command('/update', 'Aggiornamento non riuscito')) showOffline('updating'); });
+// Senza una versione pronta il pulsante cerca subito (un clic); con una versione pronta installa (due clic).
+const updateButton = document.getElementById('btn-update');
+twoClicks(updateButton, confirmStop('Conferma: aggiorna e riavvia'), async () => {
+  if (updateButton.dataset.ready) {
+    if (await command('/update', 'Aggiornamento non riuscito')) showOffline('updating');
+    return;
+  }
+  updateButton.dataset.busy = '1';
+  updateButton.disabled = true;
+  updateButton.textContent = 'Controllo…';
+  let info = null;
+  try {
+    const resp = await fetch('/update/check', { method: 'POST' });
+    if (resp.ok) info = await resp.json();
+    else set('notice', `Controllo non riuscito: ${(await resp.text()).trim()}`);
+  } catch (err) {
+    set('notice', `Controllo non riuscito: ${err.message}`);
+  }
+  updateButton.disabled = false;
+  if (info && !info.ready) {
+    updateButton.textContent = 'Nessuna versione nuova';
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  delete updateButton.dataset.busy;
+  renderUpdate(info ?? lastUpdate);
+}, () => Boolean(updateButton.dataset.ready));

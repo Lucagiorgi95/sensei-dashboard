@@ -44,6 +44,8 @@ type UpdateInfo struct {
 type updater struct {
 	url, exe string
 
+	checking sync.Mutex // un controllo alla volta: due download scriverebbero lo stesso .new
+
 	mu        sync.Mutex
 	info      UpdateInfo
 	installed bool
@@ -83,6 +85,8 @@ func (u *updater) run(ready func()) {
 
 // Check cerca una versione più nuova e, se c'è, la scarica e la verifica.
 func (u *updater) Check(ctx context.Context) error {
+	u.checking.Lock()
+	defer u.checking.Unlock()
 	ready, err := u.fetch(ctx)
 	u.mu.Lock()
 	defer u.mu.Unlock()
